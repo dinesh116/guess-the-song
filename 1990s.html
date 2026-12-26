@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Bollywood Guess the Song — 1990s</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14060f; --card:#22101c; --card2:#1a0b15; --line:#3d1f33;
+    --gold:#f6c453; --pink:#ff4f9a; --teal:#2dd4bf; --green:#1db954;
+    --txt:#fbeff5; --mut:#c4a3b4; --ink:#2a1206;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; min-height:100vh; color:var(--txt);
+    font-family:'Baloo 2',system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(circle at 12% -6%, rgba(255,79,154,.20), transparent 42%),
+      radial-gradient(circle at 88% -10%, rgba(45,212,191,.14), transparent 40%),
+      radial-gradient(circle at 50% -20%, #3a0d2a 0, var(--bg) 62%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:22px 16px 64px}
+  h1{
+    font-family:'Rozha One',serif;font-weight:400;text-align:center;
+    font-size:clamp(32px,7.5vw,50px);line-height:1.08;margin:8px 0 2px;color:var(--gold);
+    text-shadow:0 0 22px rgba(246,196,83,.35);
+  }
+  .sub{text-align:center;color:var(--mut);margin:0 0 6px;font-size:16px}
+  .sub b{color:var(--txt)}
+  .decade{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+  .decade span{
+    font-size:12.5px;font-weight:700;letter-spacing:.4px;color:var(--mut);
+    border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:rgba(0,0,0,.25);
+  }
+  .decade span:nth-child(odd){color:var(--teal);border-color:rgba(45,212,191,.35)}
+  .decade span:nth-child(even){color:var(--pink);border-color:rgba(255,79,154,.35)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+  .card h2{margin:0 0 10px;font-size:19px;color:var(--gold)}
+  .note{font-size:14.5px;color:var(--mut);line-height:1.45}
+  .note b{color:var(--txt)}
+  label{font-size:13.5px;color:var(--mut);display:block;margin-bottom:5px;font-weight:600}
+  input[type=number],input[type=text]{
+    background:#160a12;border:1px solid var(--line);color:var(--txt);
+    border-radius:11px;padding:9px 11px;font:inherit;width:100%;min-height:44px;
+  }
+  input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;
+    padding:12px 22px;min-height:48px;font:inherit;font-weight:800;cursor:pointer;
+    background:var(--pink);color:#fff;text-decoration:none;text-align:center;
+  }
+  .btn.gold{background:var(--gold);color:var(--ink)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:700}
+  .btn.small{padding:8px 16px;min-height:42px;font-size:15px}
+  .btn.big{font-size:22px;padding:17px 32px;min-height:60px}
+  .btn:disabled{opacity:.38;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .center{text-align:center}
+  .hidden{display:none!important}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    min-height:44px;padding:9px 18px;border-radius:999px;cursor:pointer;font:inherit;font-weight:800;
+    background:#160a12;border:1.5px solid var(--line);color:var(--mut);
+  }
+  .chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+  .chip.toggle[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#04231e}
+  .field{margin-top:14px}
+  .field:first-child{margin-top:0}
+
+  /* host song list */
+  .yearHead{
+    display:flex;align-items:center;gap:12px;margin:22px 0 4px;
+    font-family:'Rozha One',serif;font-size:24px;color:var(--gold);
+  }
+  .yearHead::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .yearHead small{font-family:'Baloo 2',sans-serif;font-size:12.5px;color:var(--mut);font-weight:600}
+  .song{border-top:1px solid var(--line);padding:11px 0}
+  .songRow{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .song .t{font-weight:800;font-size:16.5px;line-height:1.25}
+  .song .t .num{color:var(--pink);font-weight:800}
+  .song .m{font-size:13.5px;color:var(--mut);line-height:1.35;margin-top:2px}
+  .song .tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .song .tools label{margin:0;white-space:nowrap}
+  .song .tools input{width:66px;min-height:42px;padding:7px 9px}
+  .ytLink{
+    display:inline-flex;align-items:center;min-height:42px;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:13.5px;font-weight:700;white-space:nowrap;
+  }
+  @media (max-width:560px){
+    .songRow{flex-direction:column;align-items:stretch}
+    .song .tools{justify-content:flex-start}
+    .grid3{gap:8px}
+    .btn.big{width:100%}
+  }
+
+  /* game stage */
+  .stage{text-align:center;padding:24px 16px;position:relative;overflow:hidden}
+  .stage::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:7px;
+    background:repeating-linear-gradient(90deg,var(--gold) 0 10px,transparent 10px 22px,var(--pink) 22px 32px,transparent 32px 44px,var(--teal) 44px 54px,transparent 54px 66px);
+    opacity:.75;
+  }
+  .round{color:var(--mut);letter-spacing:2.5px;text-transform:uppercase;font-size:13px;font-weight:700;margin-top:6px}
+  .phase{font-family:'Rozha One',serif;font-size:clamp(27px,6vw,38px);margin:8px 0 4px;line-height:1.15}
+  .hintLine{color:var(--teal);font-weight:700;min-height:22px;font-size:15.5px}
+  .player{position:relative;border-radius:15px;overflow:hidden;margin:14px 0;aspect-ratio:16/9;background:#000;border:1px solid var(--line)}
+  .player iframe,#embed{position:absolute;inset:0;width:100%!important;height:100%!important}
+  .player iframe{display:block;border:0}
+  .cover{
+    position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255,79,154,.28), transparent 55%),
+      linear-gradient(150deg,#3a0d2a,#14060f 70%);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+    font-family:'Rozha One',serif;font-size:clamp(24px,5.5vw,32px);color:var(--gold);padding:16px;text-align:center;
+  }
+  .cover .noteMark{font-size:44px;line-height:1;color:var(--pink);text-shadow:0 0 18px rgba(255,79,154,.6)}
+  .cover small{font-family:'Baloo 2',sans-serif;font-size:14px;color:var(--mut)}
+  .tapHint{
+    position:absolute;left:50%;top:50%;margin:-38px 0 0 -38px;width:76px;height:76px;
+    border:4px solid var(--gold);border-radius:50%;pointer-events:none;z-index:6;
+    animation:pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{50%{transform:scale(1.18);opacity:.45}}
+  @media (prefers-reduced-motion:reduce){.tapHint{animation:none}}
+  .ring{width:170px;height:170px;margin:8px auto;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:800}
+  .answer{font-family:'Rozha One',serif;font-size:clamp(29px,7vw,46px);color:var(--gold);margin:8px 0 2px;line-height:1.15}
+  .filmLine{font-size:18px;font-weight:700}
+  .yearBadge{
+    display:inline-block;vertical-align:2px;margin-left:8px;padding:2px 11px;border-radius:999px;
+    background:var(--teal);color:#04231e;font-size:14px;font-weight:800;letter-spacing:.5px;
+  }
+  .bar{height:10px;background:#160a12;border-radius:6px;overflow:hidden;margin:16px 0 6px;border:1px solid var(--line)}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold))}
+  .scores{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .team{background:#160a12;border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px 16px;display:flex;gap:9px;align-items:center;font-weight:700}
+  .team b{font-size:24px;color:var(--gold);min-width:28px;text-align:center}
+  .team button{
+    width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
+    background:transparent;color:var(--txt);font-size:20px;cursor:pointer;font-family:inherit;
+  }
+  ol.list{padding-left:24px;text-align:left;margin:10px 0}
+  ol.list li{margin:7px 0;line-height:1.4}
+  .apiOk{color:var(--teal);font-weight:700}
+  .apiBad{color:var(--pink);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Guess the Song</h1>
+  <p class="sub"><b>1990s Bollywood edition</b> · 50 songs · five from every year, 1990–1999</p>
+  <div class="decade" aria-hidden="true">
+    <span>1990</span><span>1991</span><span>1992</span><span>1993</span><span>1994</span>
+    <span>1995</span><span>1996</span><span>1997</span><span>1998</span><span>1999</span>
+  </div>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup">
+    <div class="card">
+      <h2>Before you start</h2>
+      <div class="note">
+        Full songs play from the start on YouTube, no sign-in needed. Connect a speaker for the room.
+        The video stays covered while everyone guesses — only the music gives it away.
+        YouTube may play an ad first; the clue timer waits until the song itself starts.
+      </div>
+      <div id="apiStatus" class="note" style="margin-top:9px">Loading the YouTube player…</div>
+    </div>
+
+    <div class="card">
+      <h2>Game settings</h2>
+      <div class="grid3">
+        <div><label for="sIntro">Intro clue (sec)</label><input id="sIntro" type="number" min="2" max="60" value="8"></div>
+        <div><label for="sGuess">Guess time (sec)</label><input id="sGuess" type="number" min="0" max="300" value="15"></div>
+        <div><label for="sPlay">Play after reveal (sec)</label><input id="sPlay" type="number" min="5" max="600" value="60"></div>
+      </div>
+      <div class="field">
+        <label id="lenLbl">How many songs?</label>
+        <div class="chips" role="group" aria-labelledby="lenLbl">
+          <button type="button" class="chip lenChip" data-len="10" aria-pressed="false">Quick 10</button>
+          <button type="button" class="chip lenChip" data-len="20" aria-pressed="false">20 songs</button>
+          <button type="button" class="chip lenChip" data-len="50" aria-pressed="true">All 50</button>
+        </div>
+        <div class="note" style="margin-top:7px">Quick games still span the whole decade — songs are picked from every year.</div>
+      </div>
+      <div class="field">
+        <label for="sTeams">Teams (comma-separated, blank = no scoring)</label>
+        <input id="sTeams" type="text" value="Team A, Team B">
+      </div>
+      <div class="field row">
+        <button type="button" class="chip toggle" id="sShuffle" aria-pressed="false">Shuffle song order</button>
+        <button type="button" class="chip toggle" id="sHint" aria-pressed="false">Show the year as a hint</button>
+      </div>
+    </div>
+
+    <div class="center" style="margin:20px 0 6px">
+      <button class="btn big" id="startBtn">Start the game ▶</button>
+    </div>
+
+    <div class="center" style="margin:18px 0 6px">
+      <button type="button" class="btn ghost" id="hostToggle" aria-expanded="false" aria-controls="songList startBtn2Wrap">
+        <span id="hostToggleLabel">Show host song list (answers)</span>
+        <span aria-hidden="true" id="hostToggleIcon">▸</span>
+      </button>
+      <div class="note" style="margin-top:7px">Hidden by default, so players don't see the answers.</div>
+    </div>
+
+    <div class="card hidden" id="songList"></div>
+
+    <div class="center hidden" id="startBtn2Wrap" style="margin:20px 0 6px">
+      <button class="btn big" id="startBtn2">Start the game ▶</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="hidden">
+    <div class="card stage">
+      <div class="round" id="roundLbl"></div>
+      <div class="phase" id="phaseLbl">Get ready…</div>
+      <div class="hintLine" id="hintLbl"></div>
+
+      <div class="player" id="playerBox">
+        <div id="embed"></div>
+        <div class="tapHint hidden" id="tapHint"></div>
+        <div class="cover" id="cover">
+          <div class="noteMark" aria-hidden="true">♪</div>
+          Mystery song
+          <small>hidden until the reveal</small>
+        </div>
+      </div>
+
+      <div id="vReady">
+        <button class="btn big" id="introBtn">▶ Play the intro</button>
+      </div>
+
+      <div id="vCount" class="hidden">
+        <div class="ring">
+          <svg width="170" height="170" aria-hidden="true">
+            <circle cx="85" cy="85" r="74" stroke="#3d1f33" stroke-width="12" fill="none"/>
+            <circle id="arc" cx="85" cy="85" r="74" stroke="#ff4f9a" stroke-width="12" fill="none"
+              stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="0"/>
+          </svg>
+          <div class="n" id="cnt">8</div>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button class="btn ghost small hidden" id="replayBtn">↺ Replay intro</button>
+          <button class="btn gold" id="revealBtn">Reveal the song</button>
+        </div>
+      </div>
+
+      <div id="vReveal" class="hidden">
+        <div class="answer" id="aTitle"></div>
+        <div class="filmLine"><span id="aFilm"></span><span class="yearBadge" id="aYear"></span></div>
+        <div class="note" id="aSing" style="margin-top:3px"></div>
+        <div class="bar"><div id="prog"></div></div>
+        <div class="note" id="playLeft"></div>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <a class="btn ghost small" id="ytOut" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+          <button class="btn" id="nextBtn">Next song →</button>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button class="btn gold small" id="ppBtn">⏯ Pause / Play</button>
+        <button class="btn ghost small" id="skipBtn">Skip this song →</button>
+      </div>
+    </div>
+
+    <div class="card" id="scoreCard">
+      <h2 class="center">Scores</h2>
+      <div class="scores" id="scores"></div>
+    </div>
+
+    <div class="center row" style="justify-content:center">
+      <button class="btn ghost small" id="prevBtn">← Previous</button>
+      <button class="btn ghost small" id="setupBtn">⚙ Setup</button>
+    </div>
+  </section>
+
+  <!-- ============ END ============ -->
+  <section id="end" class="hidden">
+    <div class="card stage">
+      <div class="phase" style="color:var(--gold)">That's a wrap!</div>
+      <div class="note" id="endNote"></div>
+      <div class="scores" id="finalScores" style="margin:16px 0"></div>
+      <ol class="list" id="finalList"></ol>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="againBtn">Play again</button>
+        <button class="btn ghost" id="backBtn">⚙ Setup</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Top 50 Bollywood songs of the 1990s — five from each year, 1990-1999.
+   yt = YouTube video ID (checked embeddable, title matching, at build time). */
+var SONGS=[
+ /* 1990 */
+ {t:"Dheere Dheere Se Meri Zindagi Mein Aana",f:"Aashiqui",y:1990,s:"Kumar Sanu & Anuradha Paudwal",yt:"pKsD2GiQhOo"},
+ {t:"Mujhe Neend Na Aaye",f:"Dil",y:1990,s:"Udit Narayan & Anuradha Paudwal",yt:"qjLPZsfA9Os"},
+ {t:"Jab Koi Baat Bigad Jaye",f:"Jurm",y:1990,s:"Kumar Sanu & Sadhana Sargam",yt:"ln3meCI0LFM"},
+ {t:"Tamma Tamma Loge",f:"Thanedaar",y:1990,s:"Bappi Lahiri & Anuradha Paudwal",yt:"Xs5k7d6kzh8"},
+ {t:"Har Kasam Se Badi Hai",f:"Baaghi",y:1990,s:"Abhijeet & Kavita Krishnamurthy",yt:"CrHF5ie-MYo"},
+ /* 1991 */
+ {t:"Dekha Hai Pehli Baar",f:"Saajan",y:1991,s:"S. P. Balasubrahmanyam & Alka Yagnik",yt:"dCdDNe0MO4Q"},
+ {t:"Jumma Chumma De De",f:"Hum",y:1991,s:"Sudesh Bhosle & Kavita Krishnamurthy",yt:"ijGumwamEQU"},
+ {t:"Dil Hai Ke Manta Nahin",f:"Dil Hai Ke Manta Nahin",y:1991,s:"Kumar Sanu & Anuradha Paudwal",yt:"C9efe0rjDlE"},
+ {t:"Morni Baga Ma Bole",f:"Lamhe",y:1991,s:"Lata Mangeshkar & Ila Arun",yt:"7PBpaR9Skhk"},
+ {t:"Maine Pyaar Tumhi Se Kiya Hai",f:"Phool Aur Kaante",y:1991,s:"Kumar Sanu & Anuradha Paudwal",yt:"-N-k56i7M2k"},
+ /* 1992 */
+ {t:"Pehla Nasha",f:"Jo Jeeta Wohi Sikandar",y:1992,s:"Udit Narayan & Sadhana Sargam",yt:"YoThngCrGGc"},
+ {t:"Dhak Dhak Karne Laga",f:"Beta",y:1992,s:"Anuradha Paudwal & Udit Narayan",yt:"P7i0Z4yDKNM"},
+ {t:"Teri Umeed Tera Intezar",f:"Deewana",y:1992,s:"Kumar Sanu & Sadhana Sargam",yt:"xvevXfFGPFY"},
+ {t:"Dil Hai Chhota Sa",f:"Roja",y:1992,s:"Minmini",yt:"P2s1Cl23oik"},
+ {t:"Khud Ko Kya Samajhti Hai",f:"Khiladi",y:1992,s:"Abhijeet, Udit Narayan, Kavita Krishnamurthy & Sapna Mukherjee",yt:"qdWrh00pLqw"},
+ /* 1993 */
+ {t:"Jaadu Teri Nazar",f:"Darr",y:1993,s:"Udit Narayan",yt:"n_oP9Onj0r0"},
+ {t:"Baazigar O Baazigar",f:"Baazigar",y:1993,s:"Kumar Sanu & Alka Yagnik",yt:"dPElPtPAz7Y"},
+ {t:"Choli Ke Peeche Kya Hai",f:"Khalnayak",y:1993,s:"Alka Yagnik & Ila Arun",yt:"lkDCkAcBqVo"},
+ {t:"Yeh Kaali Kaali Aankhen",f:"Baazigar",y:1993,s:"Kumar Sanu & Anu Malik",yt:"KC-DuX51NY0"},
+ {t:"Ghunghat Ki Aad Se",f:"Hum Hain Rahi Pyar Ke",y:1993,s:"Kumar Sanu & Alka Yagnik",yt:"d7ZAwBBYss4"},
+ /* 1994 */
+ {t:"Didi Tera Devar Deewana",f:"Hum Aapke Hain Koun..!",y:1994,s:"Lata Mangeshkar & S. P. Balasubrahmanyam",yt:"2V56f0xZNqw"},
+ {t:"Ek Ladki Ko Dekha Toh Aisa Laga",f:"1942: A Love Story",y:1994,s:"Kumar Sanu",yt:"fTauOK8J-U8"},
+ {t:"Tu Cheez Badi Hai Mast Mast",f:"Mohra",y:1994,s:"Udit Narayan & Kavita Krishnamurthy",yt:"fT4vP4PnLxg"},
+ {t:"Tip Tip Barsa Pani",f:"Mohra",y:1994,s:"Udit Narayan & Alka Yagnik",yt:"BtlnpBb4O8E"},
+ {t:"Chura Ke Dil Mera",f:"Main Khiladi Tu Anari",y:1994,s:"Kumar Sanu & Alka Yagnik",yt:"Yqj1_V90KJo"},
+ /* 1995 */
+ {t:"Tujhe Dekha To Yeh Jana Sanam",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Kumar Sanu & Lata Mangeshkar",yt:"cNV5hLSa9H8"},
+ {t:"Mehndi Laga Ke Rakhna",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Lata Mangeshkar & Udit Narayan",yt:"-bNwqXvMuB8"},
+ {t:"Rangeela Re",f:"Rangeela",y:1995,s:"Asha Bhosle & Aditya Narayan",yt:"QSpQkE5D_WI"},
+ {t:"Tu Hi Re",f:"Bombay",y:1995,s:"Hariharan & Kavita Krishnamurthy",yt:"V9mN0qBgEzQ"},
+ {t:"Main To Raste Se Ja Raha Tha",f:"Coolie No. 1",y:1995,s:"Kumar Sanu & Alka Yagnik",yt:"I5_BhsgR9G8"},
+ /* 1996 */
+ {t:"Pardesi Pardesi Jana Nahin",f:"Raja Hindustani",y:1996,s:"Udit Narayan, Alka Yagnik & Sapna Awasthi",yt:"QKfGl39ZJWI"},
+ {t:"Aaye Ho Meri Zindagi Mein",f:"Raja Hindustani",y:1996,s:"Udit Narayan",yt:"r7cUMWxS6Xo"},
+ {t:"Chappa Chappa Charkha Chale",f:"Maachis",y:1996,s:"Hariharan & Suresh Wadkar",yt:"HVa0owi2ZP4"},
+ {t:"Tum To Dhokhebaz Ho",f:"Saajan Chale Sasural",y:1996,s:"Kumar Sanu & Alka Yagnik",yt:"NGB79vgPbCg"},
+ {t:"Koi Jaye To Le Aaye",f:"Ghatak",y:1996,s:"Shankar Mahadevan & Alka Yagnik",yt:"kN1xRx-p3PM"},
+ /* 1997 */
+ {t:"Bholi Si Surat",f:"Dil To Pagal Hai",y:1997,s:"Lata Mangeshkar & Udit Narayan",yt:"IsPOtygII-Q"},
+ {t:"Sandese Aate Hain",f:"Border",y:1997,s:"Sonu Nigam & Roop Kumar Rathod",yt:"NZBjH70KKJY"},
+ {t:"Do Dil Mil Rahe Hain",f:"Pardes",y:1997,s:"Kumar Sanu",yt:"ncu0Q5yQTsM"},
+ {t:"Oonchi Hai Building",f:"Judwaa",y:1997,s:"Anu Malik & Poornima",yt:"QmHTmr8Kazs"},
+ {t:"Neend Churai Meri",f:"Ishq",y:1997,s:"Kumar Sanu, Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",yt:"gCcGXy_Mv8g"},
+ /* 1998 */
+ {t:"Kuch Kuch Hota Hai",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan & Alka Yagnik",yt:"bKZTnnFU9HA"},
+ {t:"Chaiyya Chaiyya",f:"Dil Se..",y:1998,s:"Sukhwinder Singh & Sapna Awasthi",yt:"9MX-QejdVaQ"},
+ {t:"Aati Kya Khandala",f:"Ghulam",y:1998,s:"Aamir Khan & Alka Yagnik",yt:"yIFMTfgJzY0"},
+ {t:"Koi Mil Gaya",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",yt:"Jzd4bma3QNo"},
+ {t:"Odh Li Chunariya",f:"Pyaar Kiya To Darna Kya",y:1998,s:"Kumar Sanu & Alka Yagnik",yt:"qEa4aGq0nuU"},
+ /* 1999 */
+ {t:"Chand Chupa Badal Mein",f:"Hum Dil De Chuke Sanam",y:1999,s:"Udit Narayan & Alka Yagnik",yt:"2knQOXevwKE"},
+ {t:"Taal Se Taal Mila",f:"Taal",y:1999,s:"Alka Yagnik & Udit Narayan",yt:"OinGHNpnGtc"},
+ {t:"Hosh Walon Ko Khabar Kya",f:"Sarfarosh",y:1999,s:"Jagjit Singh",yt:"hZuwe72Rtcc"},
+ {t:"Chunari Chunari",f:"Biwi No. 1",y:1999,s:"Abhijeet & Anuradha Sriram",yt:"dRLwMAGMJnQ"},
+ {t:"Dilbar Dilbar",f:"Sirf Tum",y:1999,s:"Alka Yagnik",yt:"eIPrsWWdhSU"}
+];
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* settings + per-song start offsets live for this session only */
+var S={intro:8,guess:15,play:60,teams:"Team A, Team B",shuffle:false,hint:false,len:50};
+var starts={};
+function startAt(i){return +starts[i]||0}
+
+document.querySelectorAll(".lenChip").forEach(function(ch){
+  ch.addEventListener("click",function(){
+    S.len=+ch.dataset.len;
+    document.querySelectorAll(".lenChip").forEach(function(c){
+      c.setAttribute("aria-pressed", c===ch ? "true" : "false")});
+  });
+});
+function bindToggle(id,key){
+  $(id).addEventListener("click",function(){
+    S[key]=!S[key];
+    $(id).setAttribute("aria-pressed", S[key] ? "true" : "false");
+  });
+}
+bindToggle("sShuffle","shuffle");
+bindToggle("sHint","hint");
+
+/* host song list, grouped by year */
+(function renderSongList(){
+  var html="<h2>Songs — host view, answers below</h2>"+
+    "<div class='note'>Keep this list away from the players. "+
+    "<b>Start at</b> skips silence or a spoken intro (seconds) — leave 0 to start at the very beginning.</div>";
+  var lastYear=null;
+  SONGS.forEach(function(s,i){
+    if(s.y!==lastYear){
+      lastYear=s.y;
+      var n=SONGS.filter(function(x){return x.y===s.y}).length;
+      html+="<div class='yearHead'>"+s.y+"<small>"+n+" songs</small></div>";
+    }
+    html+="<div class='song'><div class='songRow'><div>"+
+      "<div class='t'><span class='num'>"+(i+1)+".</span> "+esc(s.t)+"</div>"+
+      "<div class='m'>"+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</div></div>"+
+      "<div class='tools'>"+
+      "<a class='ytLink' target='_blank' rel='noopener' href='https://www.youtube.com/watch?v="+s.yt+"'>YouTube ↗</a>"+
+      "<label>Start at <input type='number' min='0' value='0' data-s='"+i+"' aria-label='Start offset in seconds for "+esc(s.t)+"'></label>"+
+      "</div></div></div>";
+  });
+  $("songList").innerHTML=html;
+  document.querySelectorAll("[data-s]").forEach(function(el){
+    el.addEventListener("change",function(){
+      starts[el.dataset.s]=Math.max(0,+el.value||0);
+    });
+  });
+})();
+
+/* host list stays hidden until the host taps to open it */
+$("hostToggle").addEventListener("click",function(){
+  var open=$("songList").classList.toggle("hidden")===false;
+  $("startBtn2Wrap").classList.toggle("hidden",!open);
+  $("hostToggle").setAttribute("aria-expanded",open?"true":"false");
+  $("hostToggleLabel").textContent=open
+    ?"Hide host song list (answers)"
+    :"Show host song list (answers)";
+  $("hostToggleIcon").textContent=open?"▾":"▸";
+});
+
+/* ---------- YouTube player ---------- */
+var yp=null, apiReady=false;
+window.onYouTubeIframeAPIReady=function(){
+  yp=new YT.Player("embed",{
+    videoId:SONGS[0].yt,
+    playerVars:{playsinline:1,rel:0,fs:0,iv_load_policy:3,disablekb:1,controls:1},
+    events:{
+      onReady:function(){
+        apiReady=true;
+        $("apiStatus").innerHTML="<span class='apiOk'>✓ YouTube player ready.</span>";
+      },
+      onError:function(){
+        if(phase!=="ready"){
+          $("phaseLbl").textContent="This song can't play here — reveal or skip it.";
+          $("tapHint").classList.add("hidden");
+          clearInterval(window._waitIv);
+        }
+      }
+    }
+  });
+};
+setTimeout(function(){
+  if(!apiReady){
+    $("apiStatus").innerHTML="<span class='apiBad'>The YouTube player didn't load.</span> "+
+      "Check your internet connection and reload the page.";
+  }
+},12000);
+var apiScript=document.createElement("script");
+apiScript.src="https://www.youtube.com/iframe_api";
+document.head.appendChild(apiScript);
+
+function playing(){return !!(yp&&yp.getPlayerState&&yp.getPlayerState()===1)}
+function tNow(){try{return yp.getCurrentTime()||0}catch(e){return 0}}
+function vidNow(){try{return (yp.getVideoData()||{}).video_id}catch(e){return ""}}
+function ypPause(){try{if(yp)yp.pauseVideo()}catch(e){}}
+
+/* ---------- game state ---------- */
+var order=[],idx=0,scores={},teams=[],phase="ready";
+var timer=null,endAt=0,lastT=0,musicPhase=false,audioCtx=null;
+function ci(){return order[idx]}
+function cur(){return SONGS[ci()]}
+function show(id){
+  ["setup","game","end"].forEach(function(x){$(x).classList.toggle("hidden",x!==id)});
+  window.scrollTo(0,0);
+}
+function beep(freq,ms,times){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.resume)audioCtx.resume();
+    for(var k=0;k<times;k++){
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);
+      var t=audioCtx.currentTime+k*(ms/1000+0.08);
+      g.gain.setValueAtTime(0.28,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+ms/1000);
+      o.start(t);o.stop(t+ms/1000);
+    }
+  }catch(e){}
+}
+function stopTimer(){clearInterval(timer);timer=null}
+/* During music phases the clock only runs while the song itself is playing,
+   so an ad or a buffering pause never eats into the clue. */
+function countdown(secs,onTick,onEnd,music){
+  stopTimer();musicPhase=!!music;
+  endAt=performance.now()+secs*1000;lastT=performance.now();
+  function step(){
+    var now=performance.now();
+    if(musicPhase&&!playing())endAt+=now-lastT;
+    lastT=now;
+    var left=Math.max(0,(endAt-now)/1000);
+    onTick(left);
+    if(left<=0){stopTimer();onEnd()}
+  }
+  step();timer=setInterval(step,100);
+}
+function setRing(left,total,color){
+  $("cnt").textContent=Math.ceil(left);
+  var a=$("arc");
+  a.style.stroke=color;
+  a.style.strokeDashoffset=465*(1-(total?left/total:0));
+}
+/* Play the current song from its start point; cb fires once the song
+   (not an ad) is actually playing. */
+function playFromStart(cb){
+  var s=cur(),start=startAt(ci()),done=false,hinted=false,t0=performance.now();
+  try{
+    if(vidNow()!==s.yt)yp.loadVideoById({videoId:s.yt,startSeconds:start});
+    else{yp.seekTo(start,true);yp.playVideo()}
+  }catch(e){}
+  clearInterval(window._waitIv);
+  window._waitIv=setInterval(function(){
+    if(done)return;
+    var t=tNow();
+    if(playing()&&t>=start&&t<start+8){
+      done=true;clearInterval(window._waitIv);
+      $("tapHint").classList.add("hidden");cb();return;
+    }
+    if(playing()&&t>=start+8){try{yp.seekTo(start,true)}catch(e){}}
+    if(!hinted&&performance.now()-t0>3000&&!playing()){
+      hinted=true;
+      $("tapHint").classList.remove("hidden");
+      $("phaseLbl").textContent="Tap the glowing circle to start";
+    }
+  },150);
+}
+
+/* ---------- flow ---------- */
+function buildOrder(){
+  var all=SONGS.map(function(_,i){return i});
+  if(S.shuffle){
+    for(var i=all.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var tmp=all[i];all[i]=all[j];all[j]=tmp;
+    }
+    return all.slice(0,S.len);
+  }
+  if(S.len>=SONGS.length)return all;
+  /* quick game, chronological: spread picks evenly across all the years
+     (10 songs = one per year, so a quick game still reaches 1999) */
+  var byYear={};
+  all.forEach(function(i){(byYear[SONGS[i].y]=byYear[SONGS[i].y]||[]).push(i)});
+  var years=Object.keys(byYear).sort(),picked=[],used={};
+  for(var p=0;p<S.len;p++){
+    var yi=Math.round(p*(years.length-1)/Math.max(1,S.len-1));
+    var g=byYear[years[yi]],take=null;
+    for(var q=0;q<g.length;q++){if(!used[g[q]]){take=g[q];break}}
+    if(take===null){ /* that year is used up: take the next unused song overall */
+      for(var r=0;r<all.length;r++){if(!used[all[r]]){take=all[r];break}}
+    }
+    used[take]=true;picked.push(take);
+  }
+  return picked.sort(function(a,b){return a-b});
+}
+function readSettings(){
+  S.intro=Math.max(2,+$("sIntro").value||8);
+  S.guess=Math.max(0,+$("sGuess").value||0);
+  S.play=Math.max(5,+$("sPlay").value||60);
+  S.teams=$("sTeams").value;
+}
+function startGame(){
+  readSettings();
+  order=buildOrder();
+  teams=S.teams.split(",").map(function(t){return t.trim()}).filter(Boolean);
+  scores={};teams.forEach(function(t){scores[t]=0});
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  idx=0;renderScores();show("game");loadRound();
+}
+$("startBtn").onclick=startGame;
+$("startBtn2").onclick=startGame;
+
+function loadRound(){
+  clearInterval(window._waitIv);
+  $("tapHint").classList.add("hidden");
+  stopTimer();ypPause();phase="ready";
+  var s=cur();
+  $("roundLbl").textContent="Song "+(idx+1)+" of "+order.length;
+  $("phaseLbl").textContent="Get ready…";
+  $("hintLbl").textContent=S.hint?("Hint: this film released in "+s.y):"";
+  $("vReady").classList.remove("hidden");
+  $("vCount").classList.add("hidden");
+  $("vReveal").classList.add("hidden");
+  $("cover").classList.remove("hidden");
+  try{if(yp&&yp.cueVideoById)yp.cueVideoById({videoId:s.yt,startSeconds:startAt(ci())})}catch(e){}
+  $("prevBtn").disabled=(idx===0);
+  $("nextBtn").textContent=(idx===order.length-1)?"Finish →":"Next song →";
+}
+function startIntro(){
+  phase="intro";
+  $("vReady").classList.add("hidden");
+  $("vCount").classList.remove("hidden");
+  $("vReveal").classList.add("hidden");
+  $("replayBtn").classList.add("hidden");
+  $("phaseLbl").textContent="Listen…";
+  setRing(S.intro,S.intro,"#ff4f9a");
+  playFromStart(function(){
+    $("phaseLbl").textContent="Listen…";
+    countdown(S.intro,function(l){setRing(l,S.intro,"#ff4f9a")},endIntro,true);
+  });
+}
+function endIntro(){
+  ypPause();phase="guess";
+  $("phaseLbl").textContent="Guess the song!";
+  $("replayBtn").classList.remove("hidden");
+  if(S.guess>0){
+    countdown(S.guess,function(l){setRing(l,S.guess,"#f6c453")},function(){
+      $("phaseLbl").textContent="Time's up!";
+      beep(440,400,1);
+    },false);
+  }else{
+    setRing(0,0,"#f6c453");$("cnt").textContent="?";
+  }
+}
+$("introBtn").onclick=startIntro;
+$("replayBtn").onclick=startIntro;
+
+function reveal(){
+  clearInterval(window._waitIv);
+  $("tapHint").classList.add("hidden");
+  stopTimer();phase="reveal";
+  var s=cur();
+  $("vReady").classList.add("hidden");
+  $("vCount").classList.add("hidden");
+  $("vReveal").classList.remove("hidden");
+  $("cover").classList.add("hidden");
+  $("phaseLbl").textContent="It was…";
+  $("hintLbl").textContent="";
+  $("aTitle").textContent=s.t;
+  $("aFilm").textContent=s.f;
+  $("aYear").textContent=s.y;
+  $("aSing").textContent="Sung by "+s.s;
+  var start=startAt(ci());
+  $("ytOut").href="https://www.youtube.com/watch?v="+s.yt+(start?"&t="+start+"s":"");
+  $("playLeft").textContent="Starting…";
+  $("prog").style.width="0%";
+  playFromStart(function(){
+    $("phaseLbl").textContent="It was…";
+    countdown(S.play,function(l){
+      $("prog").style.width=(100*(1-l/S.play))+"%";
+      $("playLeft").textContent=playing()
+        ?(Math.ceil(l)+"s of the song left")
+        :("Paused · "+Math.ceil(l)+"s left");
+    },function(){
+      ypPause();
+      $("playLeft").textContent=(idx===order.length-1)
+        ?"Done! Tap Finish.":"Done! Tap Next song.";
+    },true);
+  });
+}
+$("revealBtn").onclick=reveal;
+$("ppBtn").onclick=function(){
+  try{playing()?yp.pauseVideo():yp.playVideo()}catch(e){}
+};
+function goNext(){
+  if(idx<order.length-1){idx++;loadRound()}else finish();
+}
+$("nextBtn").onclick=goNext;
+$("skipBtn").onclick=goNext;
+$("prevBtn").onclick=function(){if(idx>0){idx--;loadRound()}};
+$("setupBtn").onclick=function(){stopTimer();ypPause();show("setup")};
+
+function renderScores(){
+  $("scoreCard").classList.toggle("hidden",!teams.length);
+  var b=$("scores");b.innerHTML="";
+  teams.forEach(function(t){
+    var d=document.createElement("div");
+    d.className="team";
+    d.innerHTML="<span>"+esc(t)+"</span>"+
+      "<button type='button' aria-label='Minus one point for "+esc(t)+"'>−</button>"+
+      "<b>"+scores[t]+"</b>"+
+      "<button type='button' aria-label='Plus one point for "+esc(t)+"'>+</button>";
+    var btns=d.querySelectorAll("button");
+    btns[0].onclick=function(){scores[t]=Math.max(0,scores[t]-1);renderScores()};
+    btns[1].onclick=function(){scores[t]++;renderScores()};
+    b.appendChild(d);
+  });
+}
+function finish(){
+  stopTimer();ypPause();show("end");
+  $("endNote").textContent="You played "+order.length+" song"+(order.length===1?"":"s")+
+    " from the 1990s. Here they all are:";
+  var best=teams.length?Math.max.apply(null,teams.map(function(t){return scores[t]})):0;
+  $("finalScores").innerHTML=teams.slice()
+    .sort(function(a,b){return scores[b]-scores[a]})
+    .map(function(t){
+      return "<div class='team'><span>"+(scores[t]===best&&best>0?"🏆 ":"")+esc(t)+
+        "</span><b>"+scores[t]+"</b></div>";
+    }).join("");
+  $("finalList").innerHTML=order.map(function(i){
+    var s=SONGS[i];
+    return "<li><b>"+esc(s.t)+"</b> <span class='note'>· "+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</span></li>";
+  }).join("");
+}
+$("againBtn").onclick=startGame;
+$("backBtn").onclick=function(){show("setup")};
+
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT"||$("game").classList.contains("hidden"))return;
+  if(e.code==="Space"){e.preventDefault();$("ppBtn").click()}
+  if(e.code==="Enter"){
+    if(phase==="ready")startIntro();
+    else if(phase==="intro"||phase==="guess")reveal();
+    else goNext();
+  }
+});
+</script>
+</body>
+</html>
