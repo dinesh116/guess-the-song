@@ -151,6 +151,29 @@
   }
   ol.list{padding-left:24px;text-align:left;margin:10px 0}
   ol.list li{margin:7px 0;line-height:1.4}
+  .guessCats{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0 2px}
+  .guessCats span{
+    font-size:13.5px;font-weight:800;color:var(--gold);
+    border:1.5px dashed rgba(246,196,83,.55);border-radius:999px;padding:5px 13px;
+    background:rgba(246,196,83,.07);
+  }
+  .guessCats span b{color:var(--pink)}
+  .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px;text-align:center}
+  .ansBox{background:#160a12;border:1px solid var(--line);border-radius:14px;padding:11px 10px}
+  .ansBox .k{font-size:12px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--pink);margin-bottom:4px}
+  .ansBox .v{font-weight:800;font-size:16.5px;line-height:1.3}
+  @media (max-width:560px){.answers{grid-template-columns:1fr}}
+  .teamRow{background:#160a12;border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left}
+  .teamHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:17px;margin-bottom:9px}
+  .teamHead b{font-size:26px;color:var(--gold)}
+  .catChips{display:flex;gap:7px;flex-wrap:wrap}
+  .catChip{
+    min-height:42px;padding:7px 15px;border-radius:999px;cursor:pointer;font:inherit;font-weight:800;font-size:14.5px;
+    background:transparent;border:1.5px solid var(--line);color:var(--mut);
+  }
+  .catChip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#04231e}
+  .catChip:disabled{opacity:.45;cursor:default}
+  .catChip[aria-pressed="true"]:disabled{opacity:1}
   .apiOk{color:var(--teal);font-weight:700}
   .apiBad{color:var(--pink);font-weight:700}
 </style>
@@ -171,6 +194,8 @@
       <div class="note">
         Full songs play from the start on YouTube, no sign-in needed. Connect a speaker for the room.
         The video stays covered while everyone guesses — only the music gives it away.
+        Teams can call out <b>four answers</b> for every song: the <b>song name</b>, the <b>movie</b>,
+        the <b>star cast</b> and the <b>singer(s)</b> — one point for each, so up to 4 points a song.
         YouTube may play an ad first; the clue timer waits until the song itself starts.
       </div>
       <div id="apiStatus" class="note" style="margin-top:9px">Loading the YouTube player…</div>
@@ -199,6 +224,7 @@
       <div class="field row">
         <button type="button" class="chip toggle" id="sShuffle" aria-pressed="false">Shuffle song order</button>
         <button type="button" class="chip toggle" id="sHint" aria-pressed="false">Show the year as a hint</button>
+        <button type="button" class="chip toggle" id="sExtra" aria-pressed="true">Also guess movie, cast &amp; singers (4 pts a song)</button>
       </div>
     </div>
 
@@ -227,6 +253,7 @@
       <div class="round" id="roundLbl"></div>
       <div class="phase" id="phaseLbl">Get ready…</div>
       <div class="hintLine" id="hintLbl"></div>
+      <div class="guessCats" id="guessCats" aria-label="What to guess"></div>
 
       <div class="player" id="playerBox">
         <div id="embed"></div>
@@ -259,8 +286,11 @@
 
       <div id="vReveal" class="hidden">
         <div class="answer" id="aTitle"></div>
-        <div class="filmLine"><span id="aFilm"></span><span class="yearBadge" id="aYear"></span></div>
-        <div class="note" id="aSing" style="margin-top:3px"></div>
+        <div class="answers">
+          <div class="ansBox"><div class="k">Movie</div><div class="v"><span id="aFilm"></span><span class="yearBadge" id="aYear"></span></div></div>
+          <div class="ansBox"><div class="k">Star cast</div><div class="v" id="aCast"></div></div>
+          <div class="ansBox"><div class="k">Singer(s)</div><div class="v" id="aSing"></div></div>
+        </div>
         <div class="bar"><div id="prog"></div></div>
         <div class="note" id="playLeft"></div>
         <div class="row" style="justify-content:center;margin-top:14px">
@@ -277,6 +307,7 @@
 
     <div class="card" id="scoreCard">
       <h2 class="center">Scores</h2>
+      <div class="note center" id="scoreNote" style="margin-bottom:12px"></div>
       <div class="scores" id="scores"></div>
     </div>
 
@@ -306,65 +337,65 @@
    yt = YouTube video ID (checked embeddable, title matching, at build time). */
 var SONGS=[
  /* 1990 */
- {t:"Dheere Dheere Se Meri Zindagi Mein Aana",f:"Aashiqui",y:1990,s:"Kumar Sanu & Anuradha Paudwal",yt:"pKsD2GiQhOo"},
- {t:"Mujhe Neend Na Aaye",f:"Dil",y:1990,s:"Udit Narayan & Anuradha Paudwal",yt:"qjLPZsfA9Os"},
- {t:"Jab Koi Baat Bigad Jaye",f:"Jurm",y:1990,s:"Kumar Sanu & Sadhana Sargam",yt:"ln3meCI0LFM"},
- {t:"Tamma Tamma Loge",f:"Thanedaar",y:1990,s:"Bappi Lahiri & Anuradha Paudwal",yt:"Xs5k7d6kzh8"},
- {t:"Har Kasam Se Badi Hai",f:"Baaghi",y:1990,s:"Abhijeet & Kavita Krishnamurthy",yt:"CrHF5ie-MYo"},
+ {t:"Dheere Dheere Se Meri Zindagi Mein Aana",f:"Aashiqui",y:1990,s:"Kumar Sanu & Anuradha Paudwal",c:"Rahul Roy & Anu Aggarwal",yt:"pKsD2GiQhOo"},
+ {t:"Mujhe Neend Na Aaye",f:"Dil",y:1990,s:"Udit Narayan & Anuradha Paudwal",c:"Aamir Khan & Madhuri Dixit",yt:"qjLPZsfA9Os"},
+ {t:"Jab Koi Baat Bigad Jaye",f:"Jurm",y:1990,s:"Kumar Sanu & Sadhana Sargam",c:"Vinod Khanna & Meenakshi Seshadri",yt:"ln3meCI0LFM"},
+ {t:"Tamma Tamma Loge",f:"Thanedaar",y:1990,s:"Bappi Lahiri & Anuradha Paudwal",c:"Sanjay Dutt & Madhuri Dixit",yt:"Xs5k7d6kzh8"},
+ {t:"Har Kasam Se Badi Hai",f:"Baaghi",y:1990,s:"Abhijeet & Kavita Krishnamurthy",c:"Salman Khan & Nagma",yt:"CrHF5ie-MYo"},
  /* 1991 */
- {t:"Dekha Hai Pehli Baar",f:"Saajan",y:1991,s:"S. P. Balasubrahmanyam & Alka Yagnik",yt:"dCdDNe0MO4Q"},
- {t:"Jumma Chumma De De",f:"Hum",y:1991,s:"Sudesh Bhosle & Kavita Krishnamurthy",yt:"ijGumwamEQU"},
- {t:"Dil Hai Ke Manta Nahin",f:"Dil Hai Ke Manta Nahin",y:1991,s:"Kumar Sanu & Anuradha Paudwal",yt:"C9efe0rjDlE"},
- {t:"Morni Baga Ma Bole",f:"Lamhe",y:1991,s:"Lata Mangeshkar & Ila Arun",yt:"7PBpaR9Skhk"},
- {t:"Maine Pyaar Tumhi Se Kiya Hai",f:"Phool Aur Kaante",y:1991,s:"Kumar Sanu & Anuradha Paudwal",yt:"-N-k56i7M2k"},
+ {t:"Dekha Hai Pehli Baar",f:"Saajan",y:1991,s:"S. P. Balasubrahmanyam & Alka Yagnik",c:"Salman Khan & Madhuri Dixit (film also stars Sanjay Dutt)",yt:"dCdDNe0MO4Q"},
+ {t:"Jumma Chumma De De",f:"Hum",y:1991,s:"Sudesh Bhosle & Kavita Krishnamurthy",c:"Amitabh Bachchan & Kimi Katkar",yt:"ijGumwamEQU"},
+ {t:"Dil Hai Ke Manta Nahin",f:"Dil Hai Ke Manta Nahin",y:1991,s:"Kumar Sanu & Anuradha Paudwal",c:"Aamir Khan & Pooja Bhatt",yt:"C9efe0rjDlE"},
+ {t:"Morni Baga Ma Bole",f:"Lamhe",y:1991,s:"Lata Mangeshkar & Ila Arun",c:"Anil Kapoor & Sridevi",yt:"7PBpaR9Skhk"},
+ {t:"Maine Pyaar Tumhi Se Kiya Hai",f:"Phool Aur Kaante",y:1991,s:"Kumar Sanu & Anuradha Paudwal",c:"Ajay Devgn & Madhoo",yt:"-N-k56i7M2k"},
  /* 1992 */
- {t:"Pehla Nasha",f:"Jo Jeeta Wohi Sikandar",y:1992,s:"Udit Narayan & Sadhana Sargam",yt:"YoThngCrGGc"},
- {t:"Dhak Dhak Karne Laga",f:"Beta",y:1992,s:"Anuradha Paudwal & Udit Narayan",yt:"P7i0Z4yDKNM"},
- {t:"Teri Umeed Tera Intezar",f:"Deewana",y:1992,s:"Kumar Sanu & Sadhana Sargam",yt:"xvevXfFGPFY"},
- {t:"Dil Hai Chhota Sa",f:"Roja",y:1992,s:"Minmini",yt:"P2s1Cl23oik"},
- {t:"Khud Ko Kya Samajhti Hai",f:"Khiladi",y:1992,s:"Abhijeet, Udit Narayan, Kavita Krishnamurthy & Sapna Mukherjee",yt:"qdWrh00pLqw"},
+ {t:"Pehla Nasha",f:"Jo Jeeta Wohi Sikandar",y:1992,s:"Udit Narayan & Sadhana Sargam",c:"Aamir Khan & Ayesha Jhulka",yt:"YoThngCrGGc"},
+ {t:"Dhak Dhak Karne Laga",f:"Beta",y:1992,s:"Anuradha Paudwal & Udit Narayan",c:"Anil Kapoor & Madhuri Dixit",yt:"P7i0Z4yDKNM"},
+ {t:"Teri Umeed Tera Intezar",f:"Deewana",y:1992,s:"Kumar Sanu & Sadhana Sargam",c:"Rishi Kapoor & Divya Bharti",yt:"xvevXfFGPFY"},
+ {t:"Dil Hai Chhota Sa",f:"Roja",y:1992,s:"Minmini",c:"Arvind Swamy & Madhoo",yt:"P2s1Cl23oik"},
+ {t:"Khud Ko Kya Samajhti Hai",f:"Khiladi",y:1992,s:"Abhijeet, Udit Narayan, Kavita Krishnamurthy & Sapna Mukherjee",c:"Akshay Kumar & Ayesha Jhulka",yt:"qdWrh00pLqw"},
  /* 1993 */
- {t:"Jaadu Teri Nazar",f:"Darr",y:1993,s:"Udit Narayan",yt:"n_oP9Onj0r0"},
- {t:"Baazigar O Baazigar",f:"Baazigar",y:1993,s:"Kumar Sanu & Alka Yagnik",yt:"dPElPtPAz7Y"},
- {t:"Choli Ke Peeche Kya Hai",f:"Khalnayak",y:1993,s:"Alka Yagnik & Ila Arun",yt:"lkDCkAcBqVo"},
- {t:"Yeh Kaali Kaali Aankhen",f:"Baazigar",y:1993,s:"Kumar Sanu & Anu Malik",yt:"KC-DuX51NY0"},
- {t:"Ghunghat Ki Aad Se",f:"Hum Hain Rahi Pyar Ke",y:1993,s:"Kumar Sanu & Alka Yagnik",yt:"d7ZAwBBYss4"},
+ {t:"Jaadu Teri Nazar",f:"Darr",y:1993,s:"Udit Narayan",c:"Shah Rukh Khan & Juhi Chawla",yt:"n_oP9Onj0r0"},
+ {t:"Baazigar O Baazigar",f:"Baazigar",y:1993,s:"Kumar Sanu & Alka Yagnik",c:"Shah Rukh Khan & Kajol",yt:"dPElPtPAz7Y"},
+ {t:"Choli Ke Peeche Kya Hai",f:"Khalnayak",y:1993,s:"Alka Yagnik & Ila Arun",c:"Madhuri Dixit & Sanjay Dutt",yt:"lkDCkAcBqVo"},
+ {t:"Yeh Kaali Kaali Aankhen",f:"Baazigar",y:1993,s:"Kumar Sanu & Anu Malik",c:"Shah Rukh Khan & Kajol",yt:"KC-DuX51NY0"},
+ {t:"Ghunghat Ki Aad Se",f:"Hum Hain Rahi Pyar Ke",y:1993,s:"Kumar Sanu & Alka Yagnik",c:"Aamir Khan & Juhi Chawla",yt:"d7ZAwBBYss4"},
  /* 1994 */
- {t:"Didi Tera Devar Deewana",f:"Hum Aapke Hain Koun..!",y:1994,s:"Lata Mangeshkar & S. P. Balasubrahmanyam",yt:"2V56f0xZNqw"},
- {t:"Ek Ladki Ko Dekha Toh Aisa Laga",f:"1942: A Love Story",y:1994,s:"Kumar Sanu",yt:"fTauOK8J-U8"},
- {t:"Tu Cheez Badi Hai Mast Mast",f:"Mohra",y:1994,s:"Udit Narayan & Kavita Krishnamurthy",yt:"fT4vP4PnLxg"},
- {t:"Tip Tip Barsa Pani",f:"Mohra",y:1994,s:"Udit Narayan & Alka Yagnik",yt:"BtlnpBb4O8E"},
- {t:"Chura Ke Dil Mera",f:"Main Khiladi Tu Anari",y:1994,s:"Kumar Sanu & Alka Yagnik",yt:"Yqj1_V90KJo"},
+ {t:"Didi Tera Devar Deewana",f:"Hum Aapke Hain Koun..!",y:1994,s:"Lata Mangeshkar & S. P. Balasubrahmanyam",c:"Salman Khan & Madhuri Dixit",yt:"2V56f0xZNqw"},
+ {t:"Ek Ladki Ko Dekha Toh Aisa Laga",f:"1942: A Love Story",y:1994,s:"Kumar Sanu",c:"Anil Kapoor & Manisha Koirala",yt:"fTauOK8J-U8"},
+ {t:"Tu Cheez Badi Hai Mast Mast",f:"Mohra",y:1994,s:"Udit Narayan & Kavita Krishnamurthy",c:"Akshay Kumar & Raveena Tandon",yt:"fT4vP4PnLxg"},
+ {t:"Tip Tip Barsa Pani",f:"Mohra",y:1994,s:"Udit Narayan & Alka Yagnik",c:"Akshay Kumar & Raveena Tandon",yt:"BtlnpBb4O8E"},
+ {t:"Chura Ke Dil Mera",f:"Main Khiladi Tu Anari",y:1994,s:"Kumar Sanu & Alka Yagnik",c:"Akshay Kumar & Shilpa Shetty",yt:"Yqj1_V90KJo"},
  /* 1995 */
- {t:"Tujhe Dekha To Yeh Jana Sanam",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Kumar Sanu & Lata Mangeshkar",yt:"cNV5hLSa9H8"},
- {t:"Mehndi Laga Ke Rakhna",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Lata Mangeshkar & Udit Narayan",yt:"-bNwqXvMuB8"},
- {t:"Rangeela Re",f:"Rangeela",y:1995,s:"Asha Bhosle & Aditya Narayan",yt:"QSpQkE5D_WI"},
- {t:"Tu Hi Re",f:"Bombay",y:1995,s:"Hariharan & Kavita Krishnamurthy",yt:"V9mN0qBgEzQ"},
- {t:"Main To Raste Se Ja Raha Tha",f:"Coolie No. 1",y:1995,s:"Kumar Sanu & Alka Yagnik",yt:"I5_BhsgR9G8"},
+ {t:"Tujhe Dekha To Yeh Jana Sanam",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Kumar Sanu & Lata Mangeshkar",c:"Shah Rukh Khan & Kajol",yt:"cNV5hLSa9H8"},
+ {t:"Mehndi Laga Ke Rakhna",f:"Dilwale Dulhania Le Jayenge",y:1995,s:"Lata Mangeshkar & Udit Narayan",c:"Shah Rukh Khan & Kajol",yt:"-bNwqXvMuB8"},
+ {t:"Rangeela Re",f:"Rangeela",y:1995,s:"Asha Bhosle & Aditya Narayan",c:"Urmila Matondkar (film also stars Aamir Khan & Jackie Shroff)",yt:"QSpQkE5D_WI"},
+ {t:"Tu Hi Re",f:"Bombay",y:1995,s:"Hariharan & Kavita Krishnamurthy",c:"Arvind Swamy & Manisha Koirala",yt:"V9mN0qBgEzQ"},
+ {t:"Main To Raste Se Ja Raha Tha",f:"Coolie No. 1",y:1995,s:"Kumar Sanu & Alka Yagnik",c:"Govinda & Karisma Kapoor",yt:"I5_BhsgR9G8"},
  /* 1996 */
- {t:"Pardesi Pardesi Jana Nahin",f:"Raja Hindustani",y:1996,s:"Udit Narayan, Alka Yagnik & Sapna Awasthi",yt:"QKfGl39ZJWI"},
- {t:"Aaye Ho Meri Zindagi Mein",f:"Raja Hindustani",y:1996,s:"Udit Narayan",yt:"r7cUMWxS6Xo"},
- {t:"Chappa Chappa Charkha Chale",f:"Maachis",y:1996,s:"Hariharan & Suresh Wadkar",yt:"HVa0owi2ZP4"},
- {t:"Tum To Dhokhebaz Ho",f:"Saajan Chale Sasural",y:1996,s:"Kumar Sanu & Alka Yagnik",yt:"NGB79vgPbCg"},
- {t:"Koi Jaye To Le Aaye",f:"Ghatak",y:1996,s:"Shankar Mahadevan & Alka Yagnik",yt:"kN1xRx-p3PM"},
+ {t:"Pardesi Pardesi Jana Nahin",f:"Raja Hindustani",y:1996,s:"Udit Narayan, Alka Yagnik & Sapna Awasthi",c:"Aamir Khan & Karisma Kapoor",yt:"QKfGl39ZJWI"},
+ {t:"Aaye Ho Meri Zindagi Mein",f:"Raja Hindustani",y:1996,s:"Udit Narayan",c:"Aamir Khan & Karisma Kapoor",yt:"r7cUMWxS6Xo"},
+ {t:"Chappa Chappa Charkha Chale",f:"Maachis",y:1996,s:"Hariharan & Suresh Wadkar",c:"Chandrachur Singh, Jimmy Sheirgill & friends (film also stars Tabu)",yt:"HVa0owi2ZP4"},
+ {t:"Tum To Dhokhebaz Ho",f:"Saajan Chale Sasural",y:1996,s:"Kumar Sanu & Alka Yagnik",c:"Govinda & Karisma Kapoor",yt:"NGB79vgPbCg"},
+ {t:"Koi Jaye To Le Aaye",f:"Ghatak",y:1996,s:"Shankar Mahadevan & Alka Yagnik",c:"Sunny Deol & Meenakshi Seshadri",yt:"kN1xRx-p3PM"},
  /* 1997 */
- {t:"Bholi Si Surat",f:"Dil To Pagal Hai",y:1997,s:"Lata Mangeshkar & Udit Narayan",yt:"IsPOtygII-Q"},
- {t:"Sandese Aate Hain",f:"Border",y:1997,s:"Sonu Nigam & Roop Kumar Rathod",yt:"NZBjH70KKJY"},
- {t:"Do Dil Mil Rahe Hain",f:"Pardes",y:1997,s:"Kumar Sanu",yt:"ncu0Q5yQTsM"},
- {t:"Oonchi Hai Building",f:"Judwaa",y:1997,s:"Anu Malik & Poornima",yt:"QmHTmr8Kazs"},
- {t:"Neend Churai Meri",f:"Ishq",y:1997,s:"Kumar Sanu, Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",yt:"gCcGXy_Mv8g"},
+ {t:"Bholi Si Surat",f:"Dil To Pagal Hai",y:1997,s:"Lata Mangeshkar & Udit Narayan",c:"Shah Rukh Khan & Madhuri Dixit",yt:"IsPOtygII-Q"},
+ {t:"Sandese Aate Hain",f:"Border",y:1997,s:"Sonu Nigam & Roop Kumar Rathod",c:"Sunny Deol, Suniel Shetty, Akshaye Khanna & Jackie Shroff",yt:"NZBjH70KKJY"},
+ {t:"Do Dil Mil Rahe Hain",f:"Pardes",y:1997,s:"Kumar Sanu",c:"Shah Rukh Khan & Mahima Chaudhry",yt:"ncu0Q5yQTsM"},
+ {t:"Oonchi Hai Building",f:"Judwaa",y:1997,s:"Anu Malik & Poornima",c:"Salman Khan & Karisma Kapoor",yt:"QmHTmr8Kazs"},
+ {t:"Neend Churai Meri",f:"Ishq",y:1997,s:"Kumar Sanu, Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",c:"Aamir Khan, Ajay Devgn, Kajol & Juhi Chawla",yt:"gCcGXy_Mv8g"},
  /* 1998 */
- {t:"Kuch Kuch Hota Hai",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan & Alka Yagnik",yt:"bKZTnnFU9HA"},
- {t:"Chaiyya Chaiyya",f:"Dil Se..",y:1998,s:"Sukhwinder Singh & Sapna Awasthi",yt:"9MX-QejdVaQ"},
- {t:"Aati Kya Khandala",f:"Ghulam",y:1998,s:"Aamir Khan & Alka Yagnik",yt:"yIFMTfgJzY0"},
- {t:"Koi Mil Gaya",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",yt:"Jzd4bma3QNo"},
- {t:"Odh Li Chunariya",f:"Pyaar Kiya To Darna Kya",y:1998,s:"Kumar Sanu & Alka Yagnik",yt:"qEa4aGq0nuU"},
+ {t:"Kuch Kuch Hota Hai",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan & Alka Yagnik",c:"Shah Rukh Khan & Kajol",yt:"bKZTnnFU9HA"},
+ {t:"Chaiyya Chaiyya",f:"Dil Se..",y:1998,s:"Sukhwinder Singh & Sapna Awasthi",c:"Shah Rukh Khan & Malaika Arora",yt:"9MX-QejdVaQ"},
+ {t:"Aati Kya Khandala",f:"Ghulam",y:1998,s:"Aamir Khan & Alka Yagnik",c:"Aamir Khan & Rani Mukerji",yt:"yIFMTfgJzY0"},
+ {t:"Koi Mil Gaya",f:"Kuch Kuch Hota Hai",y:1998,s:"Udit Narayan, Alka Yagnik & Kavita Krishnamurthy",c:"Shah Rukh Khan, Kajol & Rani Mukerji",yt:"Jzd4bma3QNo"},
+ {t:"Odh Li Chunariya",f:"Pyaar Kiya To Darna Kya",y:1998,s:"Kumar Sanu & Alka Yagnik",c:"Salman Khan & Kajol",yt:"qEa4aGq0nuU"},
  /* 1999 */
- {t:"Chand Chupa Badal Mein",f:"Hum Dil De Chuke Sanam",y:1999,s:"Udit Narayan & Alka Yagnik",yt:"2knQOXevwKE"},
- {t:"Taal Se Taal Mila",f:"Taal",y:1999,s:"Alka Yagnik & Udit Narayan",yt:"OinGHNpnGtc"},
- {t:"Hosh Walon Ko Khabar Kya",f:"Sarfarosh",y:1999,s:"Jagjit Singh",yt:"hZuwe72Rtcc"},
- {t:"Chunari Chunari",f:"Biwi No. 1",y:1999,s:"Abhijeet & Anuradha Sriram",yt:"dRLwMAGMJnQ"},
- {t:"Dilbar Dilbar",f:"Sirf Tum",y:1999,s:"Alka Yagnik",yt:"eIPrsWWdhSU"}
+ {t:"Chand Chupa Badal Mein",f:"Hum Dil De Chuke Sanam",y:1999,s:"Udit Narayan & Alka Yagnik",c:"Salman Khan & Aishwarya Rai",yt:"2knQOXevwKE"},
+ {t:"Taal Se Taal Mila",f:"Taal",y:1999,s:"Alka Yagnik & Udit Narayan",c:"Akshaye Khanna & Aishwarya Rai",yt:"OinGHNpnGtc"},
+ {t:"Hosh Walon Ko Khabar Kya",f:"Sarfarosh",y:1999,s:"Jagjit Singh",c:"Aamir Khan & Sonali Bendre",yt:"hZuwe72Rtcc"},
+ {t:"Chunari Chunari",f:"Biwi No. 1",y:1999,s:"Abhijeet & Anuradha Sriram",c:"Salman Khan & Sushmita Sen",yt:"dRLwMAGMJnQ"},
+ {t:"Dilbar Dilbar",f:"Sirf Tum",y:1999,s:"Alka Yagnik",c:"Sushmita Sen & Sanjay Kapoor",yt:"eIPrsWWdhSU"}
 ];
 
 function $(id){return document.getElementById(id)}
@@ -372,7 +403,14 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
 /* settings + per-song start offsets live for this session only */
-var S={intro:8,guess:15,play:60,teams:"Team A, Team B",shuffle:false,hint:false,len:50};
+var S={intro:8,guess:15,play:60,teams:"Team A, Team B",shuffle:false,hint:false,extra:true,len:50};
+var CATS_ALL=[
+  {k:"song",label:"Song name",short:"Song"},
+  {k:"movie",label:"Movie name",short:"Movie"},
+  {k:"cast",label:"Star cast",short:"Cast"},
+  {k:"singer",label:"Singer(s)",short:"Singer"}
+];
+function cats(){return S.extra?CATS_ALL:CATS_ALL.slice(0,1)}
 var starts={};
 function startAt(i){return +starts[i]||0}
 
@@ -391,6 +429,7 @@ function bindToggle(id,key){
 }
 bindToggle("sShuffle","shuffle");
 bindToggle("sHint","hint");
+bindToggle("sExtra","extra");
 
 /* host song list, grouped by year */
 (function renderSongList(){
@@ -406,7 +445,9 @@ bindToggle("sHint","hint");
     }
     html+="<div class='song'><div class='songRow'><div>"+
       "<div class='t'><span class='num'>"+(i+1)+".</span> "+esc(s.t)+"</div>"+
-      "<div class='m'>"+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</div></div>"+
+      "<div class='m'>"+esc(s.f)+" ("+s.y+")</div>"+
+      "<div class='m'>Cast: "+esc(s.c)+"</div>"+
+      "<div class='m'>Singer(s): "+esc(s.s)+"</div></div>"+
       "<div class='tools'>"+
       "<a class='ytLink' target='_blank' rel='noopener' href='https://www.youtube.com/watch?v="+s.yt+"'>YouTube ↗</a>"+
       "<label>Start at <input type='number' min='0' value='0' data-s='"+i+"' aria-label='Start offset in seconds for "+esc(s.t)+"'></label>"+
@@ -468,7 +509,7 @@ function vidNow(){try{return (yp.getVideoData()||{}).video_id}catch(e){return ""
 function ypPause(){try{if(yp)yp.pauseVideo()}catch(e){}}
 
 /* ---------- game state ---------- */
-var order=[],idx=0,scores={},teams=[],phase="ready";
+var order=[],idx=0,scores={},teams=[],phase="ready",awards={};
 var timer=null,endAt=0,lastT=0,musicPhase=false,audioCtx=null;
 function ci(){return order[idx]}
 function cur(){return SONGS[ci()]}
@@ -574,7 +615,7 @@ function startGame(){
   readSettings();
   order=buildOrder();
   teams=S.teams.split(",").map(function(t){return t.trim()}).filter(Boolean);
-  scores={};teams.forEach(function(t){scores[t]=0});
+  scores={};teams.forEach(function(t){scores[t]=0});awards={};
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   idx=0;renderScores();show("game");loadRound();
 }
@@ -589,6 +630,10 @@ function loadRound(){
   $("roundLbl").textContent="Song "+(idx+1)+" of "+order.length;
   $("phaseLbl").textContent="Get ready…";
   $("hintLbl").textContent=S.hint?("Hint: this film released in "+s.y):"";
+  $("guessCats").innerHTML=cats().map(function(c,i){
+    return "<span><b>"+(i+1)+".</b> Guess the "+esc(c.label.toLowerCase())+"</span>"}).join("");
+  $("guessCats").classList.remove("hidden");
+  renderScores();
   $("vReady").classList.remove("hidden");
   $("vCount").classList.add("hidden");
   $("vReveal").classList.add("hidden");
@@ -640,7 +685,10 @@ function reveal(){
   $("aTitle").textContent=s.t;
   $("aFilm").textContent=s.f;
   $("aYear").textContent=s.y;
-  $("aSing").textContent="Sung by "+s.s;
+  $("aCast").textContent=s.c;
+  $("aSing").textContent=s.s;
+  $("guessCats").classList.add("hidden");
+  renderScores();
   var start=startAt(ci());
   $("ytOut").href="https://www.youtube.com/watch?v="+s.yt+(start?"&t="+start+"s":"");
   $("playLeft").textContent="Starting…";
@@ -673,17 +721,30 @@ $("setupBtn").onclick=function(){stopTimer();ypPause();show("setup")};
 
 function renderScores(){
   $("scoreCard").classList.toggle("hidden",!teams.length);
+  var cs=cats();
+  $("scoreNote").textContent=phase==="reveal"
+    ?"Tap what each team got right — 1 point per category, up to "+cs.length+" for this song."
+    :"After the reveal, tap what each team got right — 1 point per category, up to "+cs.length+" a song.";
   var b=$("scores");b.innerHTML="";
   teams.forEach(function(t){
     var d=document.createElement("div");
-    d.className="team";
-    d.innerHTML="<span>"+esc(t)+"</span>"+
-      "<button type='button' aria-label='Minus one point for "+esc(t)+"'>−</button>"+
-      "<b>"+scores[t]+"</b>"+
-      "<button type='button' aria-label='Plus one point for "+esc(t)+"'>+</button>";
-    var btns=d.querySelectorAll("button");
-    btns[0].onclick=function(){scores[t]=Math.max(0,scores[t]-1);renderScores()};
-    btns[1].onclick=function(){scores[t]++;renderScores()};
+    d.className="teamRow";
+    d.innerHTML="<div class='teamHead'><span>"+esc(t)+"</span><b>"+scores[t]+"</b></div>"+
+      "<div class='catChips'>"+cs.map(function(c){
+        var on=!!(awards[idx]&&awards[idx][t]&&awards[idx][t][c.k]);
+        return "<button type='button' class='catChip' data-cat='"+c.k+"' aria-pressed='"+on+"'"+
+          (phase==="reveal"?"":" disabled")+">"+(on?"✓ ":"")+esc(c.short)+" +1</button>";
+      }).join("")+"</div>";
+    d.querySelectorAll(".catChip").forEach(function(btn){
+      btn.onclick=function(){
+        awards[idx]=awards[idx]||{};
+        awards[idx][t]=awards[idx][t]||{};
+        var k=btn.dataset.cat;
+        if(awards[idx][t][k]){awards[idx][t][k]=false;scores[t]=Math.max(0,scores[t]-1)}
+        else{awards[idx][t][k]=true;scores[t]++}
+        renderScores();
+      };
+    });
     b.appendChild(d);
   });
 }
@@ -700,7 +761,7 @@ function finish(){
     }).join("");
   $("finalList").innerHTML=order.map(function(i){
     var s=SONGS[i];
-    return "<li><b>"+esc(s.t)+"</b> <span class='note'>· "+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</span></li>";
+    return "<li><b>"+esc(s.t)+"</b> <span class='note'>· "+esc(s.f)+" ("+s.y+") · Cast: "+esc(s.c)+" · Singer(s): "+esc(s.s)+"</span></li>";
   }).join("");
 }
 $("againBtn").onclick=startGame;

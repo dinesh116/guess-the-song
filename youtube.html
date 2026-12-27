@@ -51,6 +51,13 @@ input[type=number],input[type=text]{background:#160a12;border:1px solid var(--li
 .team b{font-size:22px;color:var(--gold);min-width:26px;text-align:center}
 .team button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--txt);font-size:18px;cursor:pointer}
 ol.list{padding-left:22px;text-align:left}ol.list li{margin:6px 0}
+.cast{color:var(--txt);margin-top:2px}
+.award{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:12px}
+.award .note{margin-bottom:8px}
+.awardRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin:6px 0}
+.awardRow .who{font-weight:800;min-width:90px;text-align:right}
+.catBtn{border:1px solid var(--line);background:#160a12;color:var(--mut);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.catBtn.on{background:var(--gold);color:#2a1206;border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -61,7 +68,7 @@ ol.list{padding-left:22px;text-align:left}ol.list li{margin:6px 0}
   <section id="setup">
     <div class="card">
       <h2>Before you start</h2>
-      <div class="note">Full songs play from the start, no sign-in needed. Connect a speaker for the room. YouTube may play an ad before a song; the clue timer waits until the song itself starts.</div>
+      <div class="note">Full songs play from the start, no sign-in needed. Connect a speaker for the room. Teams guess the <b>song, movie, star cast and singer(s)</b> — 1 point for each correct answer, up to 4 per song. YouTube may play an ad before a song; the clue timer waits until the song itself starts.</div>
       <div id="apiStatus" class="note" style="margin-top:8px">⏳ Loading YouTube player…</div>
     </div>
     <div class="card">
@@ -74,7 +81,7 @@ ol.list{padding-left:22px;text-align:left}ol.list li{margin:6px 0}
       <div style="margin-top:10px"><label>Teams (comma-separated, blank = no scoring)</label><input id="sTeams" type="text"></div>
       <div class="row" style="margin-top:10px"><label><input id="sShuffle" type="checkbox"> Shuffle song order</label></div>
     </div>
-    <div class="card" id="songList"></div>
+    <div class="card"><button class="btn ghost small" id="hostToggle">👁 Show host song list (answers)</button><div id="songList" class="hidden" style="margin-top:10px"></div></div>
     <div class="center"><button class="btn big" id="startBtn">Start the game ▶</button></div>
   </section>
 
@@ -106,7 +113,9 @@ ol.list{padding-left:22px;text-align:left}ol.list li{margin:6px 0}
       <div id="vReveal" class="hidden">
         <div class="answer" id="aTitle"></div>
         <div id="aFilm"></div>
+        <div class="cast" id="aCast"></div>
         <div class="note" id="aSing"></div>
+        <div class="award hidden" id="awardPanel"></div>
         <div class="bar"><div id="prog"></div></div>
         <div class="note" id="playLeft"></div>
         <div class="row" style="justify-content:center;margin-top:12px"><a class="btn hidden" id="appLink2" style="background:#ff0000" target="_blank" rel="noopener">▶ Play song in YouTube app</a><button class="btn" id="nextBtn">Next song →</button></div>
@@ -138,40 +147,40 @@ ol.list{padding-left:22px;text-align:left}ol.list li{margin:6px 0}
 
 <script>
 const SONGS=[
- {t:"Chura Liya Hai Tumne Jo Dil Ko",f:"Yaadon Ki Baaraat",y:1973,s:"Asha Bhosle & Mohammed Rafi",yt:"MTNAi8FxLn4"},
- {t:"Kahin Door Jab Din Dhal Jaye",f:"Anand",y:1971,s:"Mukesh",yt:"Q0Qc7HWPg3o"},
- {t:"Chhookar Mere Man Ko",f:"Yaarana",y:1981,s:"Kishore Kumar",yt:"pcv9aejCo6k"},
- {t:"Lag Jaa Gale",f:"Woh Kaun Thi?",y:1964,s:"Lata Mangeshkar",yt:"DFbbpMD3taw"},
- {t:"Kya Hua Tera Wada",f:"Hum Kisise Kum Naheen",y:1977,s:"Mohammed Rafi",yt:"FmXzm3JzQ4Y"},
- {t:"Bin Tere Sanam",f:"Yaara Dildara",y:1991,s:"Udit Narayan & Kavita Krishnamurthy",yt:"HYVDVhOutpI"},
- {t:"Jab Koi Baat Bigad Jaye",f:"Jurm",y:1990,s:"Kumar Sanu & Sadhana Sargam",yt:"hM_cLcRsdc8"},
- {t:"Jaane Jaan Dhoondta Phir Raha",f:"Jawani Diwani",y:1972,s:"Kishore Kumar & Asha Bhosle",yt:"xItlG1gljCM"},
- {t:"Humein Tumse Pyar Kitna",f:"Kudrat",y:1981,s:"Kishore Kumar",yt:"KlDD9rnm3G4"},
- {t:"Bheegi Bheegi",f:"Gangster",y:2006,s:"James",yt:"_RZwGzElnIs"},
- {t:"Neele Neele Ambar Par",f:"Kalaakaar",y:1983,s:"Kishore Kumar",yt:"olNJ2-h2_JA"},
- {t:"Gulabi Aankhen",f:"The Train",y:1970,s:"Mohammed Rafi",yt:"nWbBIf5_LTY"},
- {t:"O Mere Dil Ke Chain",f:"Mere Jeevan Saathi",y:1972,s:"Kishore Kumar",yt:"2Rjdc8DGAk0"},
- {t:"Yeh Raatein Yeh Mausam",f:"Dilli Ka Thug",y:1958,s:"Kishore Kumar & Asha Bhosle",yt:"pH_ntVqcsHU"},
- {t:"Isharon Isharon Mein",f:"Kashmir Ki Kali",y:1964,s:"Mohammed Rafi & Asha Bhosle",yt:"9VfHHPPaEBI"},
- {t:"Raabta",f:"Agent Vinod",y:2012,s:"Arijit Singh",yt:"piUHBTXsoiY"},
- {t:"Galliyan",f:"Ek Villain",y:2014,s:"Ankit Tiwari",yt:"i-EXgX279wU"},
- {t:"Gehra Hua",f:"Dhurandhar",y:2025,s:"Arijit Singh & Armaan Khan",yt:"i1o1p_DD6TU"},
- {t:"Tere Hawaale",f:"Laal Singh Chaddha",y:2022,s:"Arijit Singh & Shilpa Rao",yt:"Z0VbANbyH2o"},
- {t:"Tumhi Ho Bandhu",f:"Cocktail",y:2012,s:"Neeraj Shridhar & Kavita Seth",yt:"W8OoagONXmg"},
- {t:"Pasoori",f:"Coke Studio Pakistan, Season 14",y:2022,s:"Ali Sethi & Shae Gill",yt:"5Eqb_-j3FDA"},
- {t:"Daaru Desi",f:"Cocktail",y:2012,s:"Benny Dayal & Shalmali Kholgade",yt:"rselze4jvXQ"},
- {t:"Uff Teri Adaa",f:"Karthik Calling Karthik",y:2010,s:"Shankar Mahadevan & Alyssa Mendonsa",yt:"-rSOvmWRG4Y"},
- {t:"Señorita",f:"Zindagi Na Milegi Dobara",y:2011,s:"Farhan Akhtar, Hrithik Roshan, Abhay Deol & María del Mar Fernández",yt:"NRAvWDSxfl0"},
- {t:"Tu Jo Mila",f:"Bajrangi Bhaijaan",y:2015,s:"KK",yt:"CHQ4Sr1JzBo"},
- {t:"Zara Sa",f:"Jannat",y:2008,s:"KK",yt:"V1_5SHc21m8"},
- {t:"Dil Ibaadat",f:"Tum Mile",y:2009,s:"KK",yt:"IgITZfS7L_8"},
- {t:"Teri Deewani",f:"Kailasa (album)",y:2006,s:"Kailash Kher",yt:"3R-q79a7n98"},
- {t:"Tere Bina Zindagi Se Koi",f:"Aandhi",y:1975,s:"Lata Mangeshkar & Kishore Kumar",yt:"z30aULXvV2w"},
- {t:"Ajeeb Dastan Hai Yeh",f:"Dil Apna Aur Preet Parai",y:1960,s:"Lata Mangeshkar",yt:"oN-_7lcOl1A"},
- {t:"Yeh Chand Sa Roshan Chehra",f:"Kashmir Ki Kali",y:1964,s:"Mohammed Rafi",yt:"X5jWsaoBf-0"},
- {t:"Chalte Chalte Mere Yeh Geet",f:"Chalte Chalte",y:1976,s:"Kishore Kumar",yt:"bQkRBvIBkeo"},
- {t:"Abhi Na Jao Chhod Kar",f:"Hum Dono",y:1961,s:"Mohammed Rafi & Asha Bhosle",yt:"YHd3rYyP9Yk"},
- {t:"Loote Koi Man Ka Nagar",f:"Abhimaan",y:1973,s:"Lata Mangeshkar & Manhar Udhas",yt:"qKC_HJtBGoo"}
+ {t:"Chura Liya Hai Tumne Jo Dil Ko",f:"Yaadon Ki Baaraat",y:1973,s:"Asha Bhosle & Mohammed Rafi",c:"Zeenat Aman & Vijay Arora",yt:"MTNAi8FxLn4"},
+ {t:"Kahin Door Jab Din Dhal Jaye",f:"Anand",y:1971,s:"Mukesh",c:"Rajesh Khanna",yt:"Q0Qc7HWPg3o"},
+ {t:"Chhookar Mere Man Ko",f:"Yaarana",y:1981,s:"Kishore Kumar",c:"Amitabh Bachchan",yt:"pcv9aejCo6k"},
+ {t:"Lag Jaa Gale",f:"Woh Kaun Thi?",y:1964,s:"Lata Mangeshkar",c:"Sadhana & Manoj Kumar",yt:"DFbbpMD3taw"},
+ {t:"Kya Hua Tera Wada",f:"Hum Kisise Kum Naheen",y:1977,s:"Mohammed Rafi & Sushma Shrestha",c:"Tariq Khan, Kaajal Kiran & Rishi Kapoor",yt:"FmXzm3JzQ4Y"},
+ {t:"Bin Tere Sanam",f:"Yaara Dildara",y:1991,s:"Udit Narayan & Kavita Krishnamurthy",c:"Aasif Sheikh & Ruchika Pandey",yt:"HYVDVhOutpI"},
+ {t:"Jab Koi Baat Bigad Jaye",f:"Jurm",y:1990,s:"Kumar Sanu & Sadhana Sargam",c:"Vinod Khanna & Meenakshi Seshadri",yt:"hM_cLcRsdc8"},
+ {t:"Jaane Jaan Dhoondta Phir Raha",f:"Jawani Diwani",y:1972,s:"Kishore Kumar & Asha Bhosle",c:"Randhir Kapoor & Jaya Bhaduri",yt:"xItlG1gljCM"},
+ {t:"Humein Tumse Pyar Kitna",f:"Kudrat",y:1981,s:"Kishore Kumar",c:"Rajesh Khanna & Hema Malini",yt:"KlDD9rnm3G4"},
+ {t:"Bheegi Bheegi",f:"Gangster",y:2006,s:"James",c:"Kangana Ranaut & Shiney Ahuja",yt:"_RZwGzElnIs"},
+ {t:"Neele Neele Ambar Par",f:"Kalaakaar",y:1983,s:"Kishore Kumar",c:"Kunal Goswami & Sridevi",yt:"olNJ2-h2_JA"},
+ {t:"Gulabi Aankhen",f:"The Train",y:1970,s:"Mohammed Rafi",c:"Rajesh Khanna & Nanda",yt:"nWbBIf5_LTY"},
+ {t:"O Mere Dil Ke Chain",f:"Mere Jeevan Saathi",y:1972,s:"Kishore Kumar",c:"Rajesh Khanna & Tanuja",yt:"2Rjdc8DGAk0"},
+ {t:"Yeh Raatein Yeh Mausam",f:"Dilli Ka Thug",y:1958,s:"Kishore Kumar & Asha Bhosle",c:"Kishore Kumar & Nutan",yt:"pH_ntVqcsHU"},
+ {t:"Isharon Isharon Mein",f:"Kashmir Ki Kali",y:1964,s:"Mohammed Rafi & Asha Bhosle",c:"Shammi Kapoor & Sharmila Tagore",yt:"9VfHHPPaEBI"},
+ {t:"Raabta",f:"Agent Vinod",y:2012,s:"Arijit Singh",c:"Saif Ali Khan & Kareena Kapoor Khan",yt:"piUHBTXsoiY"},
+ {t:"Galliyan",f:"Ek Villain",y:2014,s:"Ankit Tiwari",c:"Sidharth Malhotra & Shraddha Kapoor",yt:"i-EXgX279wU"},
+ {t:"Gehra Hua",f:"Dhurandhar",y:2025,s:"Arijit Singh & Armaan Khan",c:"Ranveer Singh & Sara Arjun",yt:"i1o1p_DD6TU"},
+ {t:"Tere Hawaale",f:"Laal Singh Chaddha",y:2022,s:"Arijit Singh & Shilpa Rao",c:"Aamir Khan & Kareena Kapoor Khan",yt:"Z0VbANbyH2o"},
+ {t:"Tumhi Ho Bandhu",f:"Cocktail",y:2012,s:"Neeraj Shridhar & Kavita Seth",c:"Saif Ali Khan, Deepika Padukone & Diana Penty",yt:"W8OoagONXmg"},
+ {t:"Pasoori",f:"Coke Studio Pakistan, Season 14",y:2022,s:"Ali Sethi & Shae Gill",c:"Ali Sethi & Shae Gill (performers)",yt:"5Eqb_-j3FDA"},
+ {t:"Daaru Desi",f:"Cocktail",y:2012,s:"Benny Dayal & Shalmali Kholgade",c:"Saif Ali Khan, Deepika Padukone & Diana Penty",yt:"rselze4jvXQ"},
+ {t:"Uff Teri Adaa",f:"Karthik Calling Karthik",y:2010,s:"Shankar Mahadevan & Alyssa Mendonsa",c:"Farhan Akhtar & Deepika Padukone",yt:"-rSOvmWRG4Y"},
+ {t:"Señorita",f:"Zindagi Na Milegi Dobara",y:2011,s:"Farhan Akhtar, Hrithik Roshan, Abhay Deol & María del Mar Fernández",c:"Hrithik Roshan, Farhan Akhtar, Abhay Deol & Katrina Kaif",yt:"NRAvWDSxfl0"},
+ {t:"Tu Jo Mila",f:"Bajrangi Bhaijaan",y:2015,s:"KK",c:"Salman Khan & Harshaali Malhotra",yt:"CHQ4Sr1JzBo"},
+ {t:"Zara Sa",f:"Jannat",y:2008,s:"KK",c:"Emraan Hashmi & Sonal Chauhan",yt:"V1_5SHc21m8"},
+ {t:"Dil Ibaadat",f:"Tum Mile",y:2009,s:"KK",c:"Emraan Hashmi & Soha Ali Khan",yt:"IgITZfS7L_8"},
+ {t:"Teri Deewani",f:"Kailasa (album)",y:2006,s:"Kailash Kher",c:"Kailash Kher (performer)",yt:"3R-q79a7n98"},
+ {t:"Tere Bina Zindagi Se Koi",f:"Aandhi",y:1975,s:"Lata Mangeshkar & Kishore Kumar",c:"Sanjeev Kumar & Suchitra Sen",yt:"z30aULXvV2w"},
+ {t:"Ajeeb Dastan Hai Yeh",f:"Dil Apna Aur Preet Parai",y:1960,s:"Lata Mangeshkar",c:"Meena Kumari & Raaj Kumar",yt:"oN-_7lcOl1A"},
+ {t:"Yeh Chand Sa Roshan Chehra",f:"Kashmir Ki Kali",y:1964,s:"Mohammed Rafi",c:"Shammi Kapoor & Sharmila Tagore",yt:"X5jWsaoBf-0"},
+ {t:"Chalte Chalte Mere Yeh Geet",f:"Chalte Chalte",y:1976,s:"Kishore Kumar",c:"Vishal Anand & Simi Garewal",yt:"bQkRBvIBkeo"},
+ {t:"Abhi Na Jao Chhod Kar",f:"Hum Dono",y:1961,s:"Mohammed Rafi & Asha Bhosle",c:"Dev Anand & Sadhana",yt:"YHd3rYyP9Yk"},
+ {t:"Loote Koi Man Ka Nagar",f:"Abhimaan",y:1973,s:"Lata Mangeshkar & Manhar Udhas",c:"Amitabh Bachchan & Jaya Bhaduri",yt:"qKC_HJtBGoo"}
 ];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('gtyt2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gtyt2_'+k,JSON.stringify(v))}catch(e){}}};
@@ -182,8 +191,10 @@ function saveSettings(){S={intro:+$('sIntro').value||5,guess:+$('sGuess').value|
 ['sIntro','sGuess','sPlay','sTeams','sShuffle'].forEach(id=>$(id).addEventListener('change',saveSettings));
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const st=i=>+starts[i]||0;
-$('songList').innerHTML='<h2>Songs (host view: has answers)</h2><div class="note" style="margin-bottom:6px">“Start at” skips silence or a spoken intro (seconds). Leave 0 to start at the very beginning.</div>'+SONGS.map((s,i)=>`<div class="song"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="t">${i+1}. ${esc(s.t)}</div><div class="m">${esc(s.f)} (${s.y}) · ${esc(s.s)}${s.v?' · <i>'+esc(s.v)+'</i>':''}</div></div><label style="white-space:nowrap">Start at <input type="number" min="0" style="width:64px" value="${st(i)}" data-s="${i}"></label></div></div>`).join('');
+$('songList').innerHTML='<h2>Songs (host view: has answers)</h2><div class="note" style="margin-bottom:6px">“Start at” skips silence or a spoken intro (seconds). Leave 0 to start at the very beginning.</div>'+SONGS.map((s,i)=>`<div class="song"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="t">${i+1}. ${esc(s.t)}</div><div class="m">${esc(s.f)} (${s.y}) · ⭐ ${esc(s.c)} · 🎤 ${esc(s.s)}${s.v?' · <i>'+esc(s.v)+'</i>':''}</div></div><label style="white-space:nowrap">Start at <input type="number" min="0" style="width:64px" value="${st(i)}" data-s="${i}"></label></div></div>`).join('');
 document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('change',e=>{starts[e.target.dataset.s]=Math.max(0,+e.target.value||0);store.set('starts',starts)}));
+
+$('hostToggle').onclick=()=>{const el=$('songList'),open=el.classList.toggle('hidden')===false;$('hostToggle').textContent=open?'🙈 Hide host song list':'👁 Show host song list (answers)'};
 
 /* ---------- YouTube player ---------- */
 let yp=null, apiReady=false;
@@ -240,7 +251,7 @@ $('startBtn').onclick=()=>{
 };
 function loadRound(){
   clearInterval(window._waitIv);$('tapHint').classList.add('hidden');
-  stopTimer();ypPause();phase='ready';
+  stopTimer();ypPause();phase='ready';awarded={};
   const s=cur();
   $('roundLbl').textContent=`Song ${idx+1} of ${order.length}`;
   $('phaseLbl').textContent='Get ready…';
@@ -265,7 +276,7 @@ function startIntro(){
 function endIntro(){
   ypPause();
   if(APP()){beep(988,260,3);$('pauseCue').classList.remove('hidden');setTimeout(()=>$('pauseCue').classList.add('hidden'),3000)}
-  phase='guess';$('phaseLbl').textContent=APP()?'⏸ Pause YouTube · Guess the song!':'🤔 Guess the song!';$('replayBtn').classList.toggle('hidden',APP());
+  phase='guess';$('phaseLbl').textContent=APP()?'⏸ Pause YouTube · Guess: song · movie · cast · singer!':'🤔 Guess: song · movie · cast · singer!';$('replayBtn').classList.toggle('hidden',APP());
   if(S.guess>0)countdown(S.guess,l=>setRing(l,S.guess,'#f6c453'),()=>{$('phaseLbl').textContent="⏰ Time's up!";beep(440,400)},false);
   else{setRing(0,0,'#f6c453');$('cnt').textContent='?'}
 }
@@ -279,7 +290,7 @@ function reveal(){
   clearInterval(window._waitIv);$('tapHint').classList.add('hidden');
   stopTimer();const s=cur();phase='reveal';
   $('vCount').classList.add('hidden');$('vReveal').classList.remove('hidden');$('phaseLbl').textContent='🎉 It was…';
-  $('aTitle').textContent=s.t;$('aFilm').textContent=`${s.f} (${s.y})`;$('aSing').textContent=s.s;
+  $('aTitle').textContent=s.t;$('aFilm').textContent=`🎬 ${s.f} (${s.y})`;$('aCast').textContent='⭐ '+s.c;$('aSing').textContent='🎤 '+s.s;renderAward();
   $('playLeft').textContent='Starting…';$('prog').style.width='0%';
   if(APP()){$('appLink2').classList.remove('hidden');$('appLink2').href=appHref();$('playLeft').textContent='Tap ▶ to play the song in YouTube';return}
   playFromStart(()=>{$('phaseLbl').textContent='🎉 It was…';countdown(S.play,l=>{$('prog').style.width=(100*(1-l/S.play))+'%';$('playLeft').textContent=playing()?`${Math.ceil(l)}s left`:`Paused · ${Math.ceil(l)}s left`},
@@ -290,6 +301,19 @@ $('ppBtn').onclick=()=>{try{playing()?yp.pauseVideo():yp.playVideo()}catch(e){}}
 $('nextBtn').onclick=()=>{if(idx<order.length-1){idx++;loadRound()}else finish()};
 $('prevBtn').onclick=()=>{if(idx>0){idx--;loadRound()}};
 $('setupBtn').onclick=()=>{stopTimer();ypPause();show('setup')};
+const CATS=['🎵 Song','🎬 Movie','⭐ Cast','🎤 Singer'];
+let awarded={};
+function renderAward(){
+  const panel=$('awardPanel');panel.classList.toggle('hidden',!teams.length);
+  if(!teams.length){panel.innerHTML='';return}
+  panel.innerHTML='<div class="note">Award 1 point per correct guess (tap to toggle):</div>'+teams.map(t=>
+    `<div class="awardRow"><span class="who">${esc(t)}</span>`+CATS.map((c,i)=>
+    `<button class="catBtn${awarded[t]&&awarded[t][i]?' on':''}" data-team="${esc(t)}" data-cat="${i}">${c}</button>`).join('')+'</div>').join('');
+  panel.querySelectorAll('.catBtn').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.team,i=+b.dataset.cat;awarded[t]=awarded[t]||[false,false,false,false];
+    awarded[t][i]=!awarded[t][i];scores[t]=Math.max(0,scores[t]+(awarded[t][i]?1:-1));
+    renderScores();renderAward();});
+}
 function renderScores(){
   $('scoreCard').classList.toggle('hidden',!teams.length);
   const b=$('scores');b.innerHTML='';
@@ -300,7 +324,7 @@ function finish(){
   stopTimer();ypPause();show('end');
   const best=Math.max(0,...teams.map(t=>scores[t]));
   $('finalScores').innerHTML=teams.slice().sort((a,b)=>scores[b]-scores[a]).map(t=>`<div class="team"><span>${scores[t]===best&&best>0?'🏆 ':''}${esc(t)}</span><b>${scores[t]}</b></div>`).join('');
-  $('finalList').innerHTML=order.map(i=>`<li><b>${esc(SONGS[i].t)}</b> <span class="note">· ${esc(SONGS[i].f)}</span></li>`).join('');
+  $('finalList').innerHTML=order.map(i=>`<li><b>${esc(SONGS[i].t)}</b> <span class="note">· 🎬 ${esc(SONGS[i].f)} · ⭐ ${esc(SONGS[i].c)} · 🎤 ${esc(SONGS[i].s)}</span></li>`).join('');
 }
 $('againBtn').onclick=()=>$('startBtn').click();
 $('backBtn').onclick=()=>show('setup');

@@ -151,6 +151,19 @@
   }
   ol.list{padding-left:24px;text-align:left;margin:10px 0}
   ol.list li{margin:7px 0;line-height:1.4}
+  .guessCats{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0 2px}
+  .guessCats span{font-size:13.5px;font-weight:800;color:var(--gold);border:1px solid rgba(246,196,83,.4);border-radius:999px;padding:4px 12px;background:rgba(0,0,0,.25)}
+  .answerGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px;text-align:left}
+  .ansBox{background:#160a12;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+  .ansBox .k{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--pink)}
+  .ansBox .v{font-weight:700;font-size:16px;line-height:1.35;margin-top:3px}
+  @media (max-width:560px){.answerGrid{grid-template-columns:1fr}}
+  .awardBox{margin:16px 0 4px;background:#160a12;border:1px solid var(--line);border-radius:14px;padding:13px}
+  .awardBox .awardTitle{font-weight:800;color:var(--gold);margin-bottom:9px}
+  .awardRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:8px 0}
+  .awardRow .teamName{font-weight:800;min-width:74px;text-align:right}
+  .awardBtn{min-height:42px;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;font-weight:800;background:transparent;border:1.5px solid var(--line);color:var(--mut)}
+  .awardBtn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#04231e}
   .apiOk{color:var(--teal);font-weight:700}
   .apiBad{color:var(--pink);font-weight:700}
 </style>
@@ -170,7 +183,7 @@
       <h2>Before you start</h2>
       <div class="note">
         Full songs play from the start on YouTube, no sign-in needed. Connect a speaker for the room.
-        The video stays covered while everyone guesses — only the music gives it away.
+        Teams guess the <b>song, movie, star cast and singer(s)</b> — one point for each they get right, up to 4 points a song. The video stays covered while everyone guesses — only the music gives it away.
         YouTube may play an ad first; the clue timer waits until the song itself starts.
       </div>
       <div id="apiStatus" class="note" style="margin-top:9px">Loading the YouTube player…</div>
@@ -199,6 +212,7 @@
       <div class="field row">
         <button type="button" class="chip toggle" id="sShuffle" aria-pressed="false">Shuffle song order</button>
         <button type="button" class="chip toggle" id="sHint" aria-pressed="false">Show the year as a hint</button>
+        <button type="button" class="chip toggle" id="sMulti" aria-pressed="true">Also guess movie, star cast &amp; singer(s)</button>
       </div>
     </div>
 
@@ -227,6 +241,7 @@
       <div class="round" id="roundLbl"></div>
       <div class="phase" id="phaseLbl">Get ready…</div>
       <div class="hintLine" id="hintLbl"></div>
+      <div class="guessCats" id="guessCats"></div>
 
       <div class="player" id="playerBox">
         <div id="embed"></div>
@@ -259,8 +274,12 @@
 
       <div id="vReveal" class="hidden">
         <div class="answer" id="aTitle"></div>
-        <div class="filmLine"><span id="aFilm"></span><span class="yearBadge" id="aYear"></span></div>
-        <div class="note" id="aSing" style="margin-top:3px"></div>
+        <div class="answerGrid">
+          <div class="ansBox"><div class="k">🎬 Movie</div><div class="v"><span id="aFilm"></span><span class="yearBadge" id="aYear"></span></div></div>
+          <div class="ansBox"><div class="k">⭐ Star cast</div><div class="v" id="aCast"></div></div>
+          <div class="ansBox"><div class="k">🎤 Singer(s)</div><div class="v" id="aSing"></div></div>
+        </div>
+        <div class="awardBox hidden" id="awardBox"></div>
         <div class="bar"><div id="prog"></div></div>
         <div class="note" id="playLeft"></div>
         <div class="row" style="justify-content:center;margin-top:14px">
@@ -306,66 +325,66 @@
    yt = YouTube video ID (checked embeddable, title matching, at build time). */
 var SONGS=[
  /* 2000 */
- {t:"Ek Pal Ka Jeena",f:"Kaho Naa... Pyaar Hai",y:2000,s:"Lucky Ali",yt:"aGbPyM6lzBs"},
- {t:"Kaho Naa Pyaar Hai",f:"Kaho Naa... Pyaar Hai",y:2000,s:"Udit Narayan & Alka Yagnik",yt:"-LESbtPT8uw"},
- {t:"Dil Ne Yeh Kaha Hai Dil Se",f:"Dhadkan",y:2000,s:"Udit Narayan, Alka Yagnik & Kumar Sanu",yt:"4msl5o59p8w"},
- {t:"Humko Humise Chura Lo",f:"Mohabbatein",y:2000,s:"Lata Mangeshkar & Udit Narayan",yt:"zWPsjhBaRb0"},
+ {t:"Ek Pal Ka Jeena",f:"Kaho Naa... Pyaar Hai",y:2000,s:"Lucky Ali",c:"Hrithik Roshan",yt:"aGbPyM6lzBs"},
+ {t:"Kaho Naa Pyaar Hai",f:"Kaho Naa... Pyaar Hai",y:2000,s:"Udit Narayan & Alka Yagnik",c:"Hrithik Roshan & Ameesha Patel",yt:"-LESbtPT8uw"},
+ {t:"Dil Ne Yeh Kaha Hai Dil Se",f:"Dhadkan",y:2000,s:"Udit Narayan, Alka Yagnik & Kumar Sanu",c:"Akshay Kumar, Shilpa Shetty & Suniel Shetty",yt:"4msl5o59p8w"},
+ {t:"Humko Humise Chura Lo",f:"Mohabbatein",y:2000,s:"Lata Mangeshkar & Udit Narayan",c:"Shah Rukh Khan & Aishwarya Rai",yt:"zWPsjhBaRb0"},
  /* 2001 */
- {t:"Bole Chudiyan",f:"Kabhi Khushi Kabhie Gham",y:2001,s:"Amit Kumar, Sonu Nigam, Alka Yagnik, Udit Narayan & Kavita Krishnamurthy",yt:"IBvg3WeqP1U"},
- {t:"Suraj Hua Maddham",f:"Kabhi Khushi Kabhie Gham",y:2001,s:"Sonu Nigam & Alka Yagnik",yt:"Ze0R1XYa92k"},
- {t:"Mitwa",f:"Lagaan",y:2001,s:"Udit Narayan, Alka Yagnik, Sukhwinder Singh & Srinivas",yt:"uC3DmRfEigg"},
- {t:"Jaane Kyun",f:"Dil Chahta Hai",y:2001,s:"Udit Narayan & Alka Yagnik",yt:"zz5KauCbjPI"},
- {t:"Koi Kahe Kehta Rahe",f:"Dil Chahta Hai",y:2001,s:"Shankar Mahadevan, Shaan & KK",yt:"ctJI7pCbxAo"},
+ {t:"Bole Chudiyan",f:"Kabhi Khushi Kabhie Gham",y:2001,s:"Amit Kumar, Sonu Nigam, Alka Yagnik, Udit Narayan & Kavita Krishnamurthy",c:"Amitabh Bachchan, Jaya Bachchan, Shah Rukh Khan, Kajol, Hrithik Roshan & Kareena Kapoor",yt:"IBvg3WeqP1U"},
+ {t:"Suraj Hua Maddham",f:"Kabhi Khushi Kabhie Gham",y:2001,s:"Sonu Nigam & Alka Yagnik",c:"Shah Rukh Khan & Kajol",yt:"Ze0R1XYa92k"},
+ {t:"Mitwa",f:"Lagaan",y:2001,s:"Udit Narayan, Alka Yagnik, Sukhwinder Singh & Srinivas",c:"Aamir Khan & Gracy Singh",yt:"uC3DmRfEigg"},
+ {t:"Jaane Kyun",f:"Dil Chahta Hai",y:2001,s:"Udit Narayan & Alka Yagnik",c:"Aamir Khan & Preity Zinta",yt:"zz5KauCbjPI"},
+ {t:"Koi Kahe Kehta Rahe",f:"Dil Chahta Hai",y:2001,s:"Shankar Mahadevan, Shaan & KK",c:"Aamir Khan, Saif Ali Khan & Akshaye Khanna",yt:"ctJI7pCbxAo"},
  /* 2002 */
- {t:"Dola Re Dola",f:"Devdas",y:2002,s:"Kavita Krishnamurthy, Shreya Ghoshal & KK",yt:"B4HbUt58eFU"},
- {t:"Bairi Piya",f:"Devdas",y:2002,s:"Udit Narayan & Shreya Ghoshal",yt:"P_tt6eWcTCI"},
- {t:"Saathiya",f:"Saathiya",y:2002,s:"Sonu Nigam",yt:"eMA6GHTQ4WA"},
- {t:"Chupke Se",f:"Saathiya",y:2002,s:"Sadhana Sargam, Murtuza Khan & Qadir Khan",yt:"JLXfTmF9DSI"},
+ {t:"Dola Re Dola",f:"Devdas",y:2002,s:"Kavita Krishnamurthy, Shreya Ghoshal & KK",c:"Madhuri Dixit & Aishwarya Rai",yt:"B4HbUt58eFU"},
+ {t:"Bairi Piya",f:"Devdas",y:2002,s:"Udit Narayan & Shreya Ghoshal",c:"Shah Rukh Khan & Aishwarya Rai",yt:"P_tt6eWcTCI"},
+ {t:"Saathiya",f:"Saathiya",y:2002,s:"Sonu Nigam",c:"Vivek Oberoi & Rani Mukerji",yt:"eMA6GHTQ4WA"},
+ {t:"Chupke Se",f:"Saathiya",y:2002,s:"Sadhana Sargam, Murtuza Khan & Qadir Khan",c:"Vivek Oberoi & Rani Mukerji",yt:"JLXfTmF9DSI"},
  /* 2003 */
- {t:"Kal Ho Naa Ho",f:"Kal Ho Naa Ho",y:2003,s:"Sonu Nigam",yt:"g0eO74UmRBs"},
- {t:"Maahi Ve",f:"Kal Ho Naa Ho",y:2003,s:"Sadhana Sargam, Shankar Mahadevan, Sonu Nigam, Udit Narayan & Sujata Bhattacharya",yt:"1BWdglekty0"},
- {t:"Tere Naam",f:"Tere Naam",y:2003,s:"Udit Narayan & Alka Yagnik",yt:"OMoU0Pfibc4"},
- {t:"Jadoo Hai Nasha Hai",f:"Jism",y:2003,s:"Shreya Ghoshal",yt:"-EUo9hXvW9o"},
- {t:"Suno Na",f:"Jhankaar Beats",y:2003,s:"Shaan",yt:"E0i-6b1vpUs"},
+ {t:"Kal Ho Naa Ho",f:"Kal Ho Naa Ho",y:2003,s:"Sonu Nigam",c:"Shah Rukh Khan, Preity Zinta & Saif Ali Khan",yt:"g0eO74UmRBs"},
+ {t:"Maahi Ve",f:"Kal Ho Naa Ho",y:2003,s:"Sadhana Sargam, Shankar Mahadevan, Sonu Nigam, Udit Narayan & Sujata Bhattacharya",c:"Shah Rukh Khan, Preity Zinta & Saif Ali Khan",yt:"1BWdglekty0"},
+ {t:"Tere Naam",f:"Tere Naam",y:2003,s:"Udit Narayan & Alka Yagnik",c:"Salman Khan & Bhoomika Chawla",yt:"OMoU0Pfibc4"},
+ {t:"Jadoo Hai Nasha Hai",f:"Jism",y:2003,s:"Shreya Ghoshal",c:"John Abraham & Bipasha Basu",yt:"-EUo9hXvW9o"},
+ {t:"Suno Na",f:"Jhankaar Beats",y:2003,s:"Shaan",c:"Shayan Munshi & Riya Sen",yt:"E0i-6b1vpUs"},
  /* 2004 */
- {t:"Dhoom Machale",f:"Dhoom",y:2004,s:"Sunidhi Chauhan",yt:"2uUmHTgT65I"},
- {t:"Main Hoon Na",f:"Main Hoon Na",y:2004,s:"Sonu Nigam & Shreya Ghoshal",yt:"DIJW7rWPkSw"},
- {t:"Tumse Milke Dil Ka",f:"Main Hoon Na",y:2004,s:"Sonu Nigam, Aftab Sabri & Hashim Sabri",yt:"mXkbWKr5ovU"},
- {t:"Main Yahaan Hoon",f:"Veer-Zaara",y:2004,s:"Udit Narayan",yt:"m6Y8xEfyXTs"},
+ {t:"Dhoom Machale",f:"Dhoom",y:2004,s:"Sunidhi Chauhan",c:"Esha Deol",yt:"2uUmHTgT65I"},
+ {t:"Main Hoon Na",f:"Main Hoon Na",y:2004,s:"Sonu Nigam & Shreya Ghoshal",c:"Shah Rukh Khan, Zayed Khan & Amrita Rao",yt:"DIJW7rWPkSw"},
+ {t:"Tumse Milke Dil Ka",f:"Main Hoon Na",y:2004,s:"Sonu Nigam, Aftab Sabri & Hashim Sabri",c:"Shah Rukh Khan, Sushmita Sen, Zayed Khan & Amrita Rao",yt:"mXkbWKr5ovU"},
+ {t:"Main Yahaan Hoon",f:"Veer-Zaara",y:2004,s:"Udit Narayan",c:"Shah Rukh Khan & Preity Zinta",yt:"m6Y8xEfyXTs"},
  /* 2005 */
- {t:"Kajra Re",f:"Bunty Aur Babli",y:2005,s:"Alisha Chinai, Shankar Mahadevan & Javed Ali",yt:"4dsFQFCvVGU"},
- {t:"Dus Bahane",f:"Dus",y:2005,s:"KK & Shaan",yt:"qE3DfF66DNA"},
- {t:"Aashiq Banaya Aapne",f:"Aashiq Banaya Aapne",y:2005,s:"Himesh Reshammiya & Shreya Ghoshal",yt:"0bAVd9jJE2Q"},
- {t:"Piyu Bole",f:"Parineeta",y:2005,s:"Sonu Nigam & Shreya Ghoshal",yt:"YfpYD-MU0Fc"},
- {t:"Woh Lamhe Woh Baatein",f:"Zeher",y:2005,s:"Atif Aslam",yt:"mX0_1yejIQI"},
+ {t:"Kajra Re",f:"Bunty Aur Babli",y:2005,s:"Alisha Chinai, Shankar Mahadevan & Javed Ali",c:"Amitabh Bachchan, Abhishek Bachchan & Aishwarya Rai",yt:"4dsFQFCvVGU"},
+ {t:"Dus Bahane",f:"Dus",y:2005,s:"KK & Shaan",c:"Abhishek Bachchan & Zayed Khan",yt:"qE3DfF66DNA"},
+ {t:"Aashiq Banaya Aapne",f:"Aashiq Banaya Aapne",y:2005,s:"Himesh Reshammiya & Shreya Ghoshal",c:"Emraan Hashmi & Tanushree Dutta",yt:"0bAVd9jJE2Q"},
+ {t:"Piyu Bole",f:"Parineeta",y:2005,s:"Sonu Nigam & Shreya Ghoshal",c:"Saif Ali Khan & Vidya Balan",yt:"YfpYD-MU0Fc"},
+ {t:"Woh Lamhe Woh Baatein",f:"Zeher",y:2005,s:"Atif Aslam",c:"Emraan Hashmi & Shamita Shetty",yt:"mX0_1yejIQI"},
  /* 2006 */
- {t:"Beedi",f:"Omkara",y:2006,s:"Sunidhi Chauhan, Sukhwinder Singh, Nachiketa Chakraborty & Clinton Cerejo",yt:"XLJCtZK0x5M"},
- {t:"Crazy Kiya Re",f:"Dhoom 2",y:2006,s:"Sunidhi Chauhan",yt:"J2Bh68GTUOU"},
- {t:"Mitwa",f:"Kabhi Alvida Naa Kehna",y:2006,s:"Shafqat Amanat Ali, Shankar Mahadevan & Caralisa Monteiro",yt:"ru_5PA8cwkE"},
- {t:"Chand Sifarish",f:"Fanaa",y:2006,s:"Shaan & Kailash Kher",yt:"zWEOx7TSM6I"},
- {t:"Ya Ali",f:"Gangster",y:2006,s:"Zubeen Garg",yt:"myvmueZ3NcI"},
+ {t:"Beedi",f:"Omkara",y:2006,s:"Sunidhi Chauhan, Sukhwinder Singh, Nachiketa Chakraborty & Clinton Cerejo",c:"Bipasha Basu",yt:"XLJCtZK0x5M"},
+ {t:"Crazy Kiya Re",f:"Dhoom 2",y:2006,s:"Sunidhi Chauhan",c:"Aishwarya Rai",yt:"J2Bh68GTUOU"},
+ {t:"Mitwa",f:"Kabhi Alvida Naa Kehna",y:2006,s:"Shafqat Amanat Ali, Shankar Mahadevan & Caralisa Monteiro",c:"Shah Rukh Khan & Rani Mukerji",yt:"ru_5PA8cwkE"},
+ {t:"Chand Sifarish",f:"Fanaa",y:2006,s:"Shaan & Kailash Kher",c:"Aamir Khan & Kajol",yt:"zWEOx7TSM6I"},
+ {t:"Ya Ali",f:"Gangster",y:2006,s:"Zubeen Garg",c:"Emraan Hashmi & Kangana Ranaut",yt:"myvmueZ3NcI"},
  /* 2007 */
- {t:"Mauja Hi Mauja",f:"Jab We Met",y:2007,s:"Mika Singh",yt:"PaDaoNnOQaM"},
- {t:"Tum Se Hi",f:"Jab We Met",y:2007,s:"Mohit Chauhan",yt:"mt9xg0mmt28"},
- {t:"Aankhon Mein Teri",f:"Om Shanti Om",y:2007,s:"KK",yt:"Ha4BUOcLQE4"},
- {t:"Chak De India",f:"Chak De! India",y:2007,s:"Sukhwinder Singh, Salim Merchant & Marianne D'Cruz",yt:"bnqLzCsffwY"},
- {t:"Dard-E-Disco",f:"Om Shanti Om",y:2007,s:"Sukhwinder Singh, Marianne D'Cruz & Nisha",yt:"cKs83ZQxYKA"},
+ {t:"Mauja Hi Mauja",f:"Jab We Met",y:2007,s:"Mika Singh",c:"Shahid Kapoor & Kareena Kapoor",yt:"PaDaoNnOQaM"},
+ {t:"Tum Se Hi",f:"Jab We Met",y:2007,s:"Mohit Chauhan",c:"Shahid Kapoor & Kareena Kapoor",yt:"mt9xg0mmt28"},
+ {t:"Aankhon Mein Teri",f:"Om Shanti Om",y:2007,s:"KK",c:"Shah Rukh Khan & Deepika Padukone",yt:"Ha4BUOcLQE4"},
+ {t:"Chak De India",f:"Chak De! India",y:2007,s:"Sukhwinder Singh, Salim Merchant & Marianne D'Cruz",c:"Shah Rukh Khan",yt:"bnqLzCsffwY"},
+ {t:"Dard-E-Disco",f:"Om Shanti Om",y:2007,s:"Sukhwinder Singh, Marianne D'Cruz & Nisha",c:"Shah Rukh Khan",yt:"cKs83ZQxYKA"},
  /* 2008 */
- {t:"Jai Ho",f:"Slumdog Millionaire",y:2008,s:"Sukhwinder Singh, Tanvi Shah, Mahalaxmi Iyer & Vijay Prakash",yt:"ai_2a6hR7Bo"},
- {t:"Kabhi Kabhi Aditi",f:"Jaane Tu... Ya Jaane Na",y:2008,s:"Rashid Ali",yt:"cSOvELyZbYY"},
- {t:"Khuda Jaane",f:"Bachna Ae Haseeno",y:2008,s:"KK & Shilpa Rao",yt:"cmMiyZaSELo"},
- {t:"Pehli Nazar Mein",f:"Race",y:2008,s:"Atif Aslam",yt:"MofpuI_Vg_U"},
+ {t:"Jai Ho",f:"Slumdog Millionaire",y:2008,s:"Sukhwinder Singh, Tanvi Shah, Mahalaxmi Iyer & Vijay Prakash",c:"Dev Patel & Freida Pinto",yt:"ai_2a6hR7Bo"},
+ {t:"Kabhi Kabhi Aditi",f:"Jaane Tu... Ya Jaane Na",y:2008,s:"Rashid Ali",c:"Imran Khan & Genelia D'Souza",yt:"cSOvELyZbYY"},
+ {t:"Khuda Jaane",f:"Bachna Ae Haseeno",y:2008,s:"KK & Shilpa Rao",c:"Ranbir Kapoor & Deepika Padukone",yt:"cmMiyZaSELo"},
+ {t:"Pehli Nazar Mein",f:"Race",y:2008,s:"Atif Aslam",c:"Saif Ali Khan & Bipasha Basu",yt:"MofpuI_Vg_U"},
  /* 2009 */
- {t:"All Izz Well",f:"3 Idiots",y:2009,s:"Sonu Nigam, Shaan & Swanand Kirkire",yt:"7PzwOiW8-n0"},
- {t:"Iktara",f:"Wake Up Sid",y:2009,s:"Kavita Seth & Amitabh Bhattacharya",yt:"fSS_R91Nimw"},
- {t:"Masakali",f:"Delhi-6",y:2009,s:"Mohit Chauhan",yt:"SS3lIQdKP-A"},
- {t:"Aaj Din Chadheya",f:"Love Aaj Kal",y:2009,s:"Rahat Fateh Ali Khan",yt:"lhx8YSbrI6A"},
- {t:"Give Me Some Sunshine",f:"3 Idiots",y:2009,s:"Suraj Jagan & Sharman Joshi",yt:"lbCRtrrMvSw"},
+ {t:"All Izz Well",f:"3 Idiots",y:2009,s:"Sonu Nigam, Shaan & Swanand Kirkire",c:"Aamir Khan, R. Madhavan & Sharman Joshi",yt:"7PzwOiW8-n0"},
+ {t:"Iktara",f:"Wake Up Sid",y:2009,s:"Kavita Seth & Amitabh Bhattacharya",c:"Ranbir Kapoor & Konkona Sen Sharma",yt:"fSS_R91Nimw"},
+ {t:"Masakali",f:"Delhi-6",y:2009,s:"Mohit Chauhan",c:"Abhishek Bachchan & Sonam Kapoor",yt:"SS3lIQdKP-A"},
+ {t:"Aaj Din Chadheya",f:"Love Aaj Kal",y:2009,s:"Rahat Fateh Ali Khan",c:"Saif Ali Khan & Deepika Padukone",yt:"lhx8YSbrI6A"},
+ {t:"Give Me Some Sunshine",f:"3 Idiots",y:2009,s:"Suraj Jagan & Sharman Joshi",c:"R. Madhavan & Sharman Joshi",yt:"lbCRtrrMvSw"},
  /* 2010 */
- {t:"Munni Badnaam Hui",f:"Dabangg",y:2010,s:"Mamta Sharma & Aishwarya",yt:"Jn5hsfbhWx4"},
- {t:"Sheila Ki Jawani",f:"Tees Maar Khan",y:2010,s:"Sunidhi Chauhan & Vishal Dadlani",yt:"ZTmF2v59CtI"},
- {t:"Tere Mast Mast Do Nain",f:"Dabangg",y:2010,s:"Rahat Fateh Ali Khan & Shreya Ghoshal",yt:"qTxpIeyo-_g"},
- {t:"Pee Loon",f:"Once Upon A Time In Mumbaai",y:2010,s:"Mohit Chauhan",yt:"D8XFTglfSMg"}
+ {t:"Munni Badnaam Hui",f:"Dabangg",y:2010,s:"Mamta Sharma & Aishwarya",c:"Malaika Arora & Salman Khan",yt:"Jn5hsfbhWx4"},
+ {t:"Sheila Ki Jawani",f:"Tees Maar Khan",y:2010,s:"Sunidhi Chauhan & Vishal Dadlani",c:"Katrina Kaif",yt:"ZTmF2v59CtI"},
+ {t:"Tere Mast Mast Do Nain",f:"Dabangg",y:2010,s:"Rahat Fateh Ali Khan & Shreya Ghoshal",c:"Salman Khan & Sonakshi Sinha",yt:"qTxpIeyo-_g"},
+ {t:"Pee Loon",f:"Once Upon A Time In Mumbaai",y:2010,s:"Mohit Chauhan",c:"Emraan Hashmi & Prachi Desai",yt:"D8XFTglfSMg"}
 ];
 
 function $(id){return document.getElementById(id)}
@@ -373,7 +392,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
 /* settings + per-song start offsets live for this session only */
-var S={intro:8,guess:15,play:60,teams:"Team A, Team B",shuffle:false,hint:false,len:50};
+var S={intro:8,guess:15,play:60,teams:"Team A, Team B",shuffle:false,hint:false,multi:true,len:50};
 var starts={};
 function startAt(i){return +starts[i]||0}
 
@@ -392,6 +411,7 @@ function bindToggle(id,key){
 }
 bindToggle("sShuffle","shuffle");
 bindToggle("sHint","hint");
+bindToggle("sMulti","multi");
 
 /* host song list, grouped by year */
 (function renderSongList(){
@@ -407,7 +427,7 @@ bindToggle("sHint","hint");
     }
     html+="<div class='song'><div class='songRow'><div>"+
       "<div class='t'><span class='num'>"+(i+1)+".</span> "+esc(s.t)+"</div>"+
-      "<div class='m'>"+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</div></div>"+
+      "<div class='m'>🎬 "+esc(s.f)+" ("+s.y+")<br>⭐ "+esc(s.c)+"<br>🎤 "+esc(s.s)+"</div></div>"+
       "<div class='tools'>"+
       "<a class='ytLink' target='_blank' rel='noopener' href='https://www.youtube.com/watch?v="+s.yt+"'>YouTube ↗</a>"+
       "<label>Start at <input type='number' min='0' value='0' data-s='"+i+"' aria-label='Start offset in seconds for "+esc(s.t)+"'></label>"+
@@ -538,6 +558,44 @@ function playFromStart(cb){
   },150);
 }
 
+/* ---------- guess categories & per-category scoring ---------- */
+var CATS=[
+  {id:"song",label:"🎵 Song"},
+  {id:"movie",label:"🎬 Movie"},
+  {id:"cast",label:"⭐ Star cast"},
+  {id:"singer",label:"🎤 Singer(s)"}
+];
+var awards={};
+function activeCats(){return S.multi?CATS:CATS.slice(0,1)}
+function renderGuessCats(){
+  $("guessCats").innerHTML=activeCats().map(function(c){
+    return "<span>"+c.label+"</span>"}).join("")+
+    (S.multi?"<span>1 point each</span>":"");
+}
+function renderAwards(){
+  var box=$("awardBox");
+  if(!teams.length){box.classList.add("hidden");box.innerHTML="";return}
+  box.classList.remove("hidden");
+  box.innerHTML="<div class='awardTitle'>Award a point for each correct guess</div>"+
+    teams.map(function(t){
+      return "<div class='awardRow'><span class='teamName'>"+esc(t)+"</span>"+
+        activeCats().map(function(c){
+          var key=idx+"|"+t+"|"+c.id;
+          return "<button type='button' class='awardBtn' data-award='"+esc(key)+
+            "' aria-pressed='"+(awards[key]?"true":"false")+"'>"+c.label+" +1</button>";
+        }).join("")+"</div>";
+    }).join("");
+  box.querySelectorAll("[data-award]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var key=b.dataset.award, team=key.split("|")[1];
+      if(awards[key]){delete awards[key];scores[team]=Math.max(0,scores[team]-1)}
+      else{awards[key]=true;scores[team]++}
+      b.setAttribute("aria-pressed",awards[key]?"true":"false");
+      renderScores();
+    });
+  });
+}
+
 /* ---------- flow ---------- */
 function buildOrder(){
   var all=SONGS.map(function(_,i){return i});
@@ -575,7 +633,7 @@ function startGame(){
   readSettings();
   order=buildOrder();
   teams=S.teams.split(",").map(function(t){return t.trim()}).filter(Boolean);
-  scores={};teams.forEach(function(t){scores[t]=0});
+  awards={};scores={};teams.forEach(function(t){scores[t]=0});
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   idx=0;renderScores();show("game");loadRound();
 }
@@ -590,6 +648,7 @@ function loadRound(){
   $("roundLbl").textContent="Song "+(idx+1)+" of "+order.length;
   $("phaseLbl").textContent="Get ready…";
   $("hintLbl").textContent=S.hint?("Hint: this film released in "+s.y):"";
+  renderGuessCats();
   $("vReady").classList.remove("hidden");
   $("vCount").classList.add("hidden");
   $("vReveal").classList.add("hidden");
@@ -641,7 +700,9 @@ function reveal(){
   $("aTitle").textContent=s.t;
   $("aFilm").textContent=s.f;
   $("aYear").textContent=s.y;
-  $("aSing").textContent="Sung by "+s.s;
+  $("aCast").textContent=s.c;
+  $("aSing").textContent=s.s;
+  renderAwards();
   var start=startAt(ci());
   $("ytOut").href="https://www.youtube.com/watch?v="+s.yt+(start?"&t="+start+"s":"");
   $("playLeft").textContent="Starting…";
@@ -701,7 +762,7 @@ function finish(){
     }).join("");
   $("finalList").innerHTML=order.map(function(i){
     var s=SONGS[i];
-    return "<li><b>"+esc(s.t)+"</b> <span class='note'>· "+esc(s.f)+" ("+s.y+") · "+esc(s.s)+"</span></li>";
+    return "<li><b>"+esc(s.t)+"</b> <span class='note'>· 🎬 "+esc(s.f)+" ("+s.y+") · ⭐ "+esc(s.c)+" · 🎤 "+esc(s.s)+"</span></li>";
   }).join("");
 }
 $("againBtn").onclick=startGame;
